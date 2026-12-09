@@ -69,8 +69,14 @@ jobs:
           api-key-id: ${{ env.APPSTORE_API_KEY_ID }}
           api-private-key: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
 
-      - name: Prepare iOS dependencies
-        run: flutter build ios --release --no-codesign --build-number "${{ github.run_number }}"
+      - name: Generate iOS build configuration
+        run: flutter build ios --config-only --release --no-codesign --build-number "${{ github.run_number }}"
+
+      - name: Install CocoaPods dependencies
+        working-directory: ios
+        run: |
+          pod install
+          diff Podfile.lock Pods/Manifest.lock
 
       - name: Generate export options
         shell: bash

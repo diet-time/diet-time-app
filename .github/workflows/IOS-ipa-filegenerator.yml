@@ -24,6 +24,15 @@ jobs:
           flutter clean
           flutter pub get
 
+      - name: Generate iOS build configuration
+        run: flutter build ios --config-only --release --no-codesign
+
+      - name: Install CocoaPods dependencies
+        working-directory: ios
+        run: |
+          pod install
+          diff Podfile.lock Pods/Manifest.lock
+
       - name: Build iOS unsigned
         run: flutter build ios --release --no-codesign
 
