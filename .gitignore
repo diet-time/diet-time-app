@@ -122,5 +122,8 @@ app.*.symbols
 # Local API keys (commit the matching .example files only)
 android/local.properties
 
+# Local Apple signing requests, private keys, and certificates
+/.apple-signing/
+
 # Local performance measurements and disposable PostgreSQL clusters
 /artifacts/performance*

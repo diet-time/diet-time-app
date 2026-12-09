@@ -30,7 +30,7 @@ Android, copy the example secret file and replace its placeholder value:
 - `android/local.properties.example` → `android/local.properties`
 The Android destination file is ignored by Git. The current iOS key is embedded
 in `ios/Runner/AppDelegate.swift`, so restrict it in Google Cloud to the iOS
-bundle ID `com.diettime.dietTime`. Restrict the Android key to application ID
+bundle ID `com.diettime.app`. Restrict the Android key to application ID
 `com.diettime.diet_time` plus its signing SHA-1.
 
 On macOS, install the native iOS dependencies and open the workspace:
@@ -61,23 +61,23 @@ For the address map, optionally add the repository **Actions secret** `ANDROID_G
 
 The `iOS TestFlight` GitHub Actions workflow builds a signed IPA and uploads it
 to App Store Connect on pushes to `main` or from **Actions → iOS TestFlight →
-Run workflow**. It expects the app record and the `com.diettime.dietTime` App
+Run workflow**. It expects the app record and the `com.diettime.app` App
 Store bundle ID to already exist in Apple Developer and App Store Connect.
 
 Configure these GitHub Actions variables:
 
 - `APPSTORE_ISSUER_ID`
 - `APPSTORE_API_KEY_ID`
-- `APPSTORE_TEAM_ID`
+- `APPSTORE_TEAM_ID` — `63NUAJDS52` (Diet Time Restaurant)
 
 Configure these GitHub Actions secrets:
 
 - `APPSTORE_API_PRIVATE_KEY` — the contents of the App Store Connect `AuthKey_*.p8`
-- `APPSTORE_CERTIFICATES_FILE_BASE64` — a base64-encoded Apple Distribution `.p12`
-- `APPSTORE_CERTIFICATES_PASSWORD` — the `.p12` password
+- `IOS_CERTIFICATE_BASE64` — a base64-encoded Apple Distribution `.p12`
+- `IOS_CERTIFICATE_PASSWORD` — the `.p12` password
 
 The workflow downloads the App Store provisioning profile named
-`AppStore com.diettime.dietTime`; create that profile with the same bundle ID
+`DietTime AppStore`; create that profile with the same bundle ID
 and an Apple Distribution certificate. Never commit signing certificates,
 private keys, provisioning profiles, or local API key files.
 
