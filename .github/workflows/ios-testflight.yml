@@ -78,6 +78,17 @@ jobs:
           pod install
           diff Podfile.lock Pods/Manifest.lock
 
+      - name: Resolve Swift package dependencies
+        shell: bash
+        run: |
+          # The archive action disables automatic resolution and requires this file.
+          # Resolve after Flutter and CocoaPods have generated the native dependencies.
+          xcodebuild -resolvePackageDependencies \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release
+          test -s ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
+
       - name: Generate export options
         shell: bash
         run: |
