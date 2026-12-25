@@ -1184,7 +1184,7 @@ void main() {
 
     for (final takeaway in [true, false]) {
       testWidgets(
-        'fulfillment is inside the details card with one deferred support button and no receipt action ($language, $takeaway)',
+        'fulfillment is inside the details card with one support button and no receipt action ($language, $takeaway)',
         (tester) async {
           tester.view.physicalSize = const Size(390, 844);
           tester.view.devicePixelRatio = 1;
@@ -1250,7 +1250,9 @@ void main() {
           await tester.scrollUntilVisible(support, 200);
           await tester.tap(support);
           await tester.pump();
-          expect(find.text(copy.orderSupportPending), findsOneWidget);
+          expect(find.text('+974 72057575'), findsOneWidget);
+          expect(find.text(copy.supportWhatsApp), findsOneWidget);
+          expect(find.text(copy.supportCall), findsOneWidget);
           expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsNothing);
           expect(
             find.byKey(const ValueKey('orderConfirmationCard')),

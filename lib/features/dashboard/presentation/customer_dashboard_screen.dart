@@ -1,3 +1,4 @@
+import 'package:diet_time/core/widgets/support_contact_sheet.dart';
 import 'package:diet_time/features/dashboard/presentation/dashboard_plan_status_colors.dart';
 import 'package:diet_time/features/dashboard/presentation/dashboard_matte_surface.dart';
 import 'package:diet_time/features/dashboard/domain/package_management.dart';
@@ -544,15 +545,7 @@ class _DashboardHome extends ConsumerWidget {
                         color: AppColors.emeraldGreen.withValues(alpha: .18),
                       ),
                     ),
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          context.customerCopy(
-                            'Support will be available soon.',
-                          ),
-                        ),
-                      ),
-                    ),
+                    onPressed: () => showSupportContactSheet(context),
                   ),
                 ],
               ),

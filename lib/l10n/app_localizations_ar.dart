@@ -2667,4 +2667,24 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get packagePausedSummary =>
       'التوصيل متوقف مؤقتًا حتى موعد الاستئناف المحدد.';
+
+  @override
+  String get supportWhatsApp => 'تواصل عبر واتساب';
+
+  @override
+  String get supportCall => 'اتصل بالدعم';
+
+  @override
+  String get supportCopyNumber => 'نسخ الرقم';
+
+  @override
+  String get supportNumberCopied => 'تم نسخ رقم الدعم.';
+
+  @override
+  String get supportLaunchFailed =>
+      'تعذر فتح التطبيق. انسخ الرقم للتواصل مع الدعم مباشرةً.';
+
+  @override
+  String get supportPrefilledMessage =>
+      'مرحباً فريق دايت تايم، أحتاج إلى مساعدة بشأن حسابي أو خطة وجباتي.';
 }

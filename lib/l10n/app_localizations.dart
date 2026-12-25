@@ -4861,6 +4861,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deliveries are paused until the scheduled restart.'**
   String get packagePausedSummary;
+
+  /// No description provided for @supportWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Message on WhatsApp'**
+  String get supportWhatsApp;
+
+  /// No description provided for @supportCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call support'**
+  String get supportCall;
+
+  /// No description provided for @supportCopyNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy number'**
+  String get supportCopyNumber;
+
+  /// No description provided for @supportNumberCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Support number copied.'**
+  String get supportNumberCopied;
+
+  /// No description provided for @supportLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the app. Copy the number to contact support directly.'**
+  String get supportLaunchFailed;
+
+  /// No description provided for @supportPrefilledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi Diet Time team, I need help with my account or meal plan.'**
+  String get supportPrefilledMessage;
 }
 
 class _AppLocalizationsDelegate

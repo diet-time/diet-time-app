@@ -985,5 +985,12 @@
   "packagePendingSummary": "Awaiting Diet Time approval. Meal selection is on hold for the requested dates; deliveries continue until approved.",
   "packageMealSelectionPending": "Meal selection is on hold for this date while your pause request awaits Diet Time approval.",
   "packageScheduledSummary": "Approved. Deliveries continue until the pause begins.",
-  "packagePausedSummary": "Deliveries are paused until the scheduled restart."
+  "packagePausedSummary": "Deliveries are paused until the scheduled restart.",
+
+    "supportWhatsApp":  "Message on WhatsApp",
+    "supportCall":  "Call support",
+    "supportCopyNumber":  "Copy number",
+    "supportNumberCopied":  "Support number copied.",
+    "supportLaunchFailed":  "Could not open the app. Copy the number to contact support directly.",
+    "supportPrefilledMessage":  "Hi Diet Time team, I need help with my account or meal plan."
 }

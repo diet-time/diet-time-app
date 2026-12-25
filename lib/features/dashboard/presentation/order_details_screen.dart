@@ -1,3 +1,4 @@
+import 'package:diet_time/core/widgets/support_contact_sheet.dart';
 import 'package:diet_time/features/checkout/domain/order_status.dart';
 import 'package:diet_time/l10n/app_localizations.dart';
 import 'package:diet_time/app/localization/customer_copy.dart';
@@ -544,15 +545,7 @@ class _SupportBar extends StatelessWidget {
     key: const ValueKey('orderContactSupport'),
     icon: const Icon(Icons.support_agent_rounded),
     label: Text(context.customerCopy('Need help? Contact Support')),
-    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          lookupAppLocalizations(
-            Localizations.localeOf(context),
-          ).orderSupportPending,
-        ),
-      ),
-    ),
+    onPressed: () => showSupportContactSheet(context),
     style: TextButton.styleFrom(
       foregroundColor: AppColors.emeraldGreen,
       minimumSize: const Size(48, 48),

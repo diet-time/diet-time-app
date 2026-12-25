@@ -2711,4 +2711,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get packagePausedSummary =>
       'Deliveries are paused until the scheduled restart.';
+
+  @override
+  String get supportWhatsApp => 'Message on WhatsApp';
+
+  @override
+  String get supportCall => 'Call support';
+
+  @override
+  String get supportCopyNumber => 'Copy number';
+
+  @override
+  String get supportNumberCopied => 'Support number copied.';
+
+  @override
+  String get supportLaunchFailed =>
+      'Could not open the app. Copy the number to contact support directly.';
+
+  @override
+  String get supportPrefilledMessage =>
+      'Hi Diet Time team, I need help with my account or meal plan.';
 }
