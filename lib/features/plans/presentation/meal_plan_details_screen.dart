@@ -96,10 +96,9 @@ class _MealPlanDetailsScreenState extends ConsumerState<MealPlanDetailsScreen>
                     const SizedBox(height: 8),
                     SubscriptionSelectionRow(
                       key: const ValueKey('mealConfigurations'),
+                      swipeHint: 'Swipe to see more plans →',
                       builder: (width) => [
                         for (final item in configurations) ...[
-                          if (item != configurations.first)
-                            const SizedBox(width: 10),
                           PackageSelectionCard(
                             width: width,
                             key: ValueKey('configuration-${item.id}'),
@@ -150,10 +149,9 @@ class _MealPlanDetailsScreenState extends ConsumerState<MealPlanDetailsScreen>
                     const SizedBox(height: 10),
                     SubscriptionSelectionRow(
                       key: const ValueKey('packageDurations'),
+                      swipeHint: 'Swipe to see more durations →',
                       builder: (width) => [
                         for (final option in configuration.packages) ...[
-                          if (option != configuration.packages.first)
-                            const SizedBox(width: 10),
                           DurationSelectionCard(
                             key: ValueKey('duration-${option.selectionKey}'),
                             name: option.name,

@@ -33,25 +33,125 @@ abstract final class SubscriptionCardLayout {
       1.0,
       1.4,
     );
-    return ((available - 10) / 2)
-        .clamp(132.0 * scale, 335.0)
-        .clamp(0.0, available);
+    return (available * .70)
+        .clamp(132.0 * scale, double.infinity)
+        .clamp(0.0, available * .88);
   }
 }
 
-class SubscriptionSelectionRow extends StatelessWidget {
-  const SubscriptionSelectionRow({required this.builder, super.key});
+class SubscriptionSelectionRow extends StatefulWidget {
+  const SubscriptionSelectionRow({
+    required this.builder,
+    required this.swipeHint,
+    super.key,
+  });
   final List<Widget> Function(double width) builder;
+  final String swipeHint;
+
+  @override
+  State<SubscriptionSelectionRow> createState() =>
+      _SubscriptionSelectionRowState();
+}
+
+class _SubscriptionSelectionRowState extends State<SubscriptionSelectionRow> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: builder(
-          SubscriptionCardLayout.width(context, constraints.maxWidth),
-        ),
-      ),
-    ),
+    builder: (context, constraints) {
+      final width = SubscriptionCardLayout.width(context, constraints.maxWidth);
+      final cards = widget.builder(width);
+      const gap = 10.0;
+      final extent = cards.isEmpty ? 0.0 : cards.length * (width + gap) - gap;
+      final maxScroll = (extent - constraints.maxWidth).clamp(
+        0.0,
+        double.infinity,
+      );
+      final overflows = maxScroll > .5;
+      return AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final offset = _controller.hasClients
+              ? _controller.offset.clamp(0.0, maxScroll)
+              : 0.0;
+          // Spread option positions across the reachable extent so the last
+          // dot becomes active when the final card is fully revealed.
+          final current = overflows
+              ? (offset / maxScroll * (cards.length - 1)).round()
+              : 0;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (overflows)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Visibility(
+                    visible: offset < maxScroll - .5,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: Text(
+                      widget.swipeHint,
+                      style: TextStyle(
+                        fontSize: 10,
+                        height: 1.25,
+                        color: AppColors.emeraldGreen.withValues(alpha: .75),
+                      ),
+                    ),
+                  ),
+                ),
+              SingleChildScrollView(
+                controller: _controller,
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (var index = 0; index < cards.length; index++) ...[
+                      if (index > 0) const SizedBox(width: gap),
+                      cards[index],
+                    ],
+                  ],
+                ),
+              ),
+              if (overflows)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: [
+                      for (var index = 0; index < cards.length; index++)
+                        Semantics(
+                          label: '${index + 1} / ${cards.length}',
+                          selected: index == current,
+                          child: AnimatedContainer(
+                            key: ValueKey('scrollIndicator-$index'),
+                            duration: selectionAnimationDuration(context),
+                            width: index == current ? 18 : 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: index == current
+                                  ? AppColors.darkGreen
+                                  : AppColors.teaGreen,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+    },
   );
 }
 
