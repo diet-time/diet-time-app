@@ -20,8 +20,9 @@ class ApiClient {
     HttpClient Function()? clientFactory,
     String Function()? languageCode,
     this.requestTimeout = const Duration(seconds: 40),
-    this.baseUrl = AppEnvironment.apiBaseUrl,
-  }) : _languageCode = languageCode,
+    String? baseUrl,
+  }) : baseUrl = baseUrl ?? AppEnvironment.apiBaseUrl,
+       _languageCode = languageCode,
        _clientFactory = clientFactory ?? HttpClient.new;
 
   final HttpClient Function() _clientFactory;

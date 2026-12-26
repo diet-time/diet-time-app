@@ -59,6 +59,32 @@ For the address map, optionally add the repository **Actions secret** `ANDROID_G
 
 ## TestFlight
 
+The iOS app selects its Railway API at startup based on the installation:
+
+| Installation | API |
+| --- | --- |
+| TestFlight (Apple sandbox) | `https://diet-time-api-staging.up.railway.app` |
+| App Store (Apple production) | `https://diet-time-api-live.up.railway.app` |
+| Local Flutter/Xcode development | Staging by default |
+
+The same uploaded build supports both TestFlight and App Store distribution.
+There is no separate production build flag to change when releasing it.
+iOS release builds ignore `API_BASE_URL` overrides so a stale build setting
+cannot send TestFlight traffic to live or App Store traffic to staging.
+Android and local development retain the existing `--dart-define=API_BASE_URL=...`
+override.
+
+On iOS 16 and later, startup reads the verified StoreKit `AppTransaction`
+environment. Older iOS versions use the app receipt location; receipt detection
+also provides an offline fallback if StoreKit throws. If the distribution
+cannot be identified, the app offers a startup retry and makes no backend
+requests. It never switches backends after an API failure. Apple review and
+other sandbox installations use staging; keep staging available for review.
+
+Before releasing, verify the same build on a real device through TestFlight
+and then through App Store distribution, checking the destination in Railway
+request logs. Native StoreKit behavior cannot be exercised by Flutter unit tests.
+
 The `iOS TestFlight` GitHub Actions workflow builds a signed IPA and uploads it
 to App Store Connect on pushes to `main` or from **Actions → iOS TestFlight →
 Run workflow**. It expects the app record and the `com.diettime.app` App
