@@ -7,8 +7,11 @@ The main application README and Flutter source are not changed by this deliverab
 
 ## Draft status and owner review
 
-The page is deliberately labelled **Draft for owner review — not yet effective**
-and has `noindex, nofollow` metadata. Its preparation date is 1 January 2027.
+The HTML contains customer-facing policy wording; internal technical details and
+unconfirmed-practice review notes are kept in this README. It retains
+`noindex, nofollow` metadata pending owner review. The document date is 1 January 2027.
+Removing the visible draft notes does not confirm the business practices or
+make the policy approved for publication.
 It is not a declaration of legal compliance or App Store approval. Source review
 cannot establish the production configuration, contracts or business procedures.
 
@@ -54,14 +57,13 @@ Resolve the following before publishing as a final policy or submitting the app:
    manifest. In particular, check email, wellness information, precise location,
    Google Maps SDK data and operational records. A manifest alone is not proof
    of a complete privacy inventory.
-9. **Final text:** replace the public-facing draft/uncertainty paragraphs with
-   accurate confirmed practices, set an actual effective date, update metadata
-   and remove the draft banner/status and `noindex` tag. Preserve an accessible
+9. **Final text:** check the customer-facing wording against confirmed practices,
+   set an actual effective or updated date, update metadata and remove the
+   `noindex` tag when ready to publish. Preserve an accessible
    privacy policy and deletion contact. Consider an Arabic version for customers.
 
 This owner review is necessary to satisfy the request to avoid inventing practices;
-the remaining uncertainties are visible in the delivered draft, not silently
-presented as implemented guarantees.
+the remaining uncertainties are recorded above for review before publication.
 
 ## Source basis
 

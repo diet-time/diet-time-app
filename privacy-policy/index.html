@@ -47,8 +47,6 @@
     .metadata div { padding-block: .9rem; border-top: 1px solid #ffffff30; }
     dt { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; }
     dd { margin: .25rem 0 0; font-size: .95rem; }
-    .draft { padding-block: .9rem; background: var(--sage); color: var(--green); font-size: .9rem; }
-    .draft p { margin: 0; }
     .overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; padding-block: 2.3rem; border-bottom: 1px solid var(--line); }
     .overview p { margin: .4rem 0 0; color: var(--muted); font-size: .94rem; }
     .overview strong { font-weight: 650; }
@@ -99,7 +97,7 @@
     @media print {
       body { background: white; color: black; font-size: 11pt; }
       .wrap { max-width: none; padding-inline: 0; }
-      header, .contact, .draft, .note { background: white; color: black; }
+      header, .contact, .note { background: white; color: black; }
       header *, .contact *, .hero .eyebrow { color: black !important; }
       .hero { padding-block: 1rem; grid-template-columns: 1fr; gap: 1rem; }
       h1 { font-size: 32pt; }
@@ -128,13 +126,12 @@
           <p class="intro">A clear look at the information used to support your Diet Time account, personalise your meals and bring your deliveries to the right place.</p>
         </div>
         <dl class="metadata">
-          <div><dt>Prepared</dt><dd><time datetime="2027-01-01">1 January 2027</time></dd></div>
-          <div><dt>Policy status</dt><dd>Draft for owner review</dd></div>
+          <div><dt>Last updated</dt><dd><time datetime="2027-01-01">1 January 2027</time></dd></div>
+          <div><dt>Privacy contact</dt><dd><a href="mailto:info@dietime.com" style="color: inherit">info@dietime.com</a></dd></div>
         </dl>
       </div>
     </div>
   </header>
-  <div class="draft"><p class="wrap"><strong>Review draft — not yet effective.</strong> Business practices and the publication date must be confirmed before this policy is published as final.</p></div>
   <main class="wrap" id="policy" tabindex="-1">
     <div class="overview" aria-label="Policy at a glance">
       <div><strong>Information with a purpose</strong><p>Account access, meal personalisation and delivery fulfilment.</p></div>
@@ -183,13 +180,12 @@
             <li>Account and customer identifiers, language preferences and profile information you save.</li>
             <li>Information contained in your messages to us about orders, support or privacy requests.</li>
           </ul>
-          <p>Our services also process technical information needed to handle requests and protect access, such as an IP address for request limiting, authentication results, request identifiers and operational or error records. These service functions are separate from advertising analytics.</p>
+          <p>We also process basic service and security information, such as IP addresses, sign-in results and error records, to protect accounts and keep the service working.</p>
         </section>
         <section id="wellness">
           <h2>Wellness information</h2>
           <p>The app’s profile and questionnaire can collect your date of birth or age, gender, height, weight, activity level, daily routine, dietary preferences, declared allergens and wellness goals. It can calculate BMI, a BMI category and estimated nutrition targets from profile information.</p>
           <p>This information supports your wellness profile, meal-plan personalisation, nutrition estimates and the consideration of your dietary preferences during meal selection. BMI and nutrition estimates are general wellness information; they are not a medical diagnosis or a guarantee that a particular meal is suitable for a health condition.</p>
-          <p>Wellness details come from information you enter and calculations based on that information. This policy does not describe access to Apple Health, HealthKit or other device health records.</p>
           <p>If you want to correct or remove wellness information, use the available profile controls or contact <a href="mailto:info@dietime.com">info@dietime.com</a>. Withdrawing information used for personalisation can affect the recommendations or service features available to you.</p>
         </section>
         <section id="location">
@@ -197,7 +193,7 @@
           <p>We collect delivery addresses, address instructions and the map coordinates saved with a delivery pin to arrange and fulfil deliveries in Qatar.</p>
           <p>When you choose the current-location feature, the app requests device permission to obtain your location and position the delivery pin. Precise location helps identify the correct destination. You can instead select or move a pin and enter delivery details without using that current-location feature.</p>
           <p>You can decline location permission or change it in your device settings. This affects current-location assistance, but does not erase an address or coordinates you previously saved. Contact us if you want those records removed.</p>
-          <p>The address screen uses Google Maps and device geocoding services. Map interactions, coordinates and address lookups can be processed by those providers. The reviewed current-location feature obtains a location when requested; it does not implement continuous background delivery tracking.</p>
+          <p>Google Maps and your device’s address-lookup services help display the map and identify addresses. Those providers may process your map interactions, coordinates and address searches.</p>
         </section>
         <section id="orders">
           <h2>Meals, subscriptions &amp; order history</h2>
@@ -206,9 +202,7 @@
         </section>
         <section id="authentication">
           <h2>Authentication &amp; WhatsApp verification</h2>
-          <p>Diet Time uses WhatsApp one-time passcode (OTP) verification through <strong>Twilio Verify</strong> to verify access to a phone number. Your phone number is sent to Twilio to request a WhatsApp code. The phone number and code you enter are submitted for verification. Twilio and WhatsApp process information needed to deliver and verify the message.</p>
-          <p>The app stores sign-in tokens using device secure storage so that it can make authenticated requests. Do not share a verification code with anyone.</p>
-          <p>The service also implements WhatsApp order and subscription notifications. Where enabled, messages to customers or authorised restaurant operations staff can include relevant order references, subscription information and delivery details. The enabled message types and recipients must be confirmed for the released service.</p>
+          <p>Diet Time uses <strong>Twilio and WhatsApp</strong> to send and verify one-time login codes. These providers process your phone number and verification information to help you access your account. Keep your verification codes private.</p>
         </section>
         <section id="uses">
           <h2>How we use information</h2>
@@ -226,24 +220,24 @@
           <h2>Service providers &amp; information sharing</h2>
           <p>Operating the service involves access to relevant information by authorised restaurant personnel and service providers, including:</p>
           <ul>
-            <li><strong>Hosting and infrastructure providers</strong> that run the application’s servers, databases and supporting services.</li>
-            <li><strong>Authentication and messaging providers:</strong> Twilio and WhatsApp for verification and enabled operational messages.</li>
-            <li><strong>Mapping and geocoding providers:</strong> Google Maps and the device’s geocoding services for the delivery-address experience.</li>
+            <li><strong>Hosting providers</strong> that support the app and store service information.</li>
+            <li><strong>Twilio and WhatsApp</strong> for login verification and service messages, where enabled.</li>
+            <li><strong>Google Maps and address-lookup providers</strong> for delivery locations.</li>
             <li><strong>Delivery personnel and any authorised delivery service providers</strong> who need relevant contact, address and order information to fulfil deliveries.</li>
           </ul>
-          <p>The business owner must confirm the deployed provider list, delivery arrangements, access permissions and contractual protections before this draft becomes effective. Additional disclosures may be necessary where required by applicable law.</p>
+          <p>Where WhatsApp service messages are enabled, relevant order, subscription and delivery details may be included in messages to you or authorised restaurant staff. Information may also be disclosed where required by applicable law.</p>
           <h3>Visiting this webpage</h3>
-          <p>This page contains no advertisements, analytics, tracking scripts, forms or external fonts. It does not set application cookies or use browser storage. If hosted on GitHub Pages, GitHub logs visitors’ IP addresses for security purposes, as described in its <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">Pages documentation</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>. Links and email actions only open when you choose them.</p>
+          <p>This privacy webpage contains no advertisements, analytics or tracking scripts. If hosted on GitHub Pages, GitHub logs visitors’ IP addresses for security purposes under its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</p>
         </section>
         <section id="security">
           <h2>Data security</h2>
-          <p>The reviewed application uses phone verification, authenticated API requests and device secure storage for sign-in tokens. These controls help protect account access.</p>
-          <p>No method of transmission or storage can eliminate every security risk. Contact us if you believe someone has accessed your account or personal information without authorisation. This policy does not claim a security certification, universal encryption coverage or an absolute security guarantee.</p>
+          <p>Phone verification and secure storage of sign-in information help protect account access. Keep your verification codes private and contact us if you believe someone has accessed your account without authorisation.</p>
+          <p>No method of transmitting or storing information can eliminate every security risk.</p>
         </section>
         <section id="retention">
           <h2>Data retention &amp; deletion</h2>
           <p>Retention depends on the information involved, the service purpose and any applicable recordkeeping requirements. A live subscription, a service dispute or a legal obligation may affect whether particular records can be deleted immediately.</p>
-          <p>There is no confirmed fixed retention schedule in this draft. The business must establish and confirm the actual rules for accounts, wellness profiles, orders, verification records, service logs and backups before publication. Ask us about the retention or deletion of your information at <a href="mailto:info@dietime.com">info@dietime.com</a>.</p>
+          <p>To ask how long particular information is kept or request its deletion, contact <a href="mailto:info@dietime.com">info@dietime.com</a>.</p>
           <p>Signing out, removing device permissions or uninstalling the app does not by itself delete information held by Diet Time or its providers.</p>
         </section>
         <section id="rights">
@@ -263,23 +257,21 @@
               <li>Include the phone number associated with your account and whether you want the account deleted or only specified information removed.</li>
               <li>Do not send your OTP, password, identity documents or detailed wellness information in the initial email.</li>
             </ul>
-            <p>Account ownership may need to be verified before a request can be acted on. Ask which information can be removed, whether any records must be retained and what will happen to an active subscription. No deletion deadline or automatic deletion capability is promised by this draft.</p>
+            <p>Account ownership may need to be verified before a request can be acted on. Ask which information can be removed, whether any records must be retained and what will happen to an active subscription.</p>
           </div>
         </section>
         <section id="children">
           <h2>Children’s privacy</h2>
           <p>Children’s personal information requires particular care. A parent or guardian who believes a child has provided information to Diet Time can contact <a href="mailto:info@dietime.com">info@dietime.com</a> to ask for review, correction or deletion.</p>
-          <p>The minimum account age, any services for children, parental authorisation arrangements and the treatment of children’s wellness information have not been confirmed for this draft. No verified age gate or parental-consent process is claimed. These matters must be resolved before publication.</p>
         </section>
         <section id="transfers">
           <h2>International data transfers</h2>
-          <p>Diet Time operates in Qatar. Its third-party authentication, messaging, mapping or hosting services may involve processing outside Qatar. The countries involved depend on the providers and deployed service configuration.</p>
-          <p>The business must confirm those locations, applicable Qatar transfer requirements and the protections that actually apply before this draft is finalised. This policy does not claim that all information remains in Qatar or that a particular transfer mechanism has been implemented.</p>
+          <p>Diet Time operates in Qatar. Providers that support login, messaging, maps or hosting may process your information outside Qatar.</p>
+          <p>Contact us if you would like more information about where your information is processed.</p>
         </section>
         <section id="changes">
           <h2>Changes to this policy</h2>
-          <p>This policy may be updated to reflect changes in Diet Time’s services, providers or privacy practices. The final published policy should identify its effective or updated date. Any additional notice or consent required by applicable law must be addressed when a change is made.</p>
-          <p>The date at the top of this draft is its preparation date, not an effective date.</p>
+          <p>This policy may be updated to reflect changes in Diet Time’s services, providers or privacy practices. Updates will appear on this page with a revised date.</p>
         </section>
         <div class="contact" id="contact">
           <p class="eyebrow">Let’s keep things clear</p>
