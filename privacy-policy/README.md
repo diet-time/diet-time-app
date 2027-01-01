@@ -132,6 +132,26 @@ and choose `/docs` as the source. In the second case the policy URL is normally
 existing documentation home or change an existing site’s publishing source
 without checking the effect on that site. A dedicated repository is simpler.
 
+### App Store Support URL
+
+The application repository also includes `support/index.html`, a public contact
+page for Diet Time app issues, subscription/order enquiries and feedback.
+Commit and push the `support` folder to the same root-published branch. After
+GitHub Pages finishes deploying, open the following URL without signing in:
+
+`https://diet-time.github.io/diet-time-app/support/`
+
+Enter that HTTPS URL in App Store Connect under **English (U.K.) → Support URL**.
+Use the webpage URL, rather than a `mailto:` address. Confirm the mailbox is
+monitored and any additional business contact details required for the service
+are accurate. No support hours or response-time promise is included.
+
+If using a separate repository, also copy the `support` folder to its root and
+adjust the public URL for that repository. Keep `support/` and `privacy-policy/`
+as sibling folders so the support page's privacy links resolve correctly.
+
+See [Apple's Support URL field description](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/).
+
 ## Review the page
 
 Local Chromium checks passed at widths of 320, 390, 768 and 1440 pixels, including
