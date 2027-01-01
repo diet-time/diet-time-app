@@ -2070,3 +2070,128 @@ passed; the React production build passed with its existing chunk-size advisory.
 Logs are in ignored `artifacts/whatsapp-*.log`. The disposable PostgreSQL cluster
 was stopped and removed. Production deployment, device testing and real Twilio
 message delivery remain manual rollout checks.
+
+## Menu date rollover investigation
+
+### Root cause and correction
+
+The confirmed Flutter defect is in `BrowseMenuScreen._dashboardWeek` in
+`lib/features/menu/presentation/browse_menu_screen.dart`. For authenticated
+navigation from the dashboard, the screen discarded the API calendar and
+generated a hard-coded Saturday–Friday week around the selected date. On
+Friday 1 January 2027, that week ends on 1 January: today is its only current or
+future date. This explains the reported symptom at source level; no production
+response or device trace was available to prove it was the sole deployed cause.
+
+The replacement `_dashboardCalendar` preserves the complete API date list and
+availability metadata. It does not generate another fixed-length window. If an
+unpublished selected date requires a fallback catalogue whose calendar omits
+that date, only the selected date is added as unavailable; every returned date
+is retained. Date-specific menus continue to decide meal availability. Missing
+menus never create artificial meal data or shorten the selector.
+
+`HttpGuestMenuRepository.getGuestHome` logs the returned date count and first/last
+dates in debug builds. Existing request logging includes the requested date.
+These diagnostics contain no customer identifiers.
+
+### Existing visibility semantics
+
+The dashboard uses `/api/v1/guest/home`. In this checkout,
+`GuestHomeService.GetAsync` generates seven **calendar** dates with
+`Enumerable.Range(0, 7)` and `DateOnly.AddDays`. No separate configurable menu
+visibility-days setting was found. Guest browsing retains its existing two-day
+lead time; dashboard browsing explicitly requests Qatar today. That endpoint
+already crosses December/January and month/leap boundaries.
+
+The public `/meal-plans/{id}/calendar` endpoint separately accepts the existing
+`numberOfDays` parameter (default 7, allowed 1–31).
+Flutter now follows the length of the calendar actually returned by its API,
+including a fourteen-day response. No new setting or replacement annual value
+was introduced. Template `CycleWeeks` determines menu rotation, not the number
+of dates displayed.
+
+Browsing an unavailable date does not authorize delivery or confirmation.
+Existing Friday, selected-weekday, pause, holiday, status, cutoff and publication
+rules remain in their existing scheduling and menu services.
+
+### Additional confirmed timezone defects corrected
+
+| Application | File / method | Previous behavior | Correction |
+|---|---|---|---|
+| API | `Apis/DietTime.Meal.Api/Controllers/PublicControllers.cs`, `CatalogueController.Categories`, `Plan`, `Calendar` | Used the UTC calendar date for catalogue validity/default start; stale for three hours after Qatar midnight | Uses existing `SubscriptionMenuRules.QatarToday(clock.GetUtcNow())` |
+| API | `BuildingBlocks/DietTime.Persistence/MealQueryService.cs`, `GetPlanMealsAsync` | Default validity query date came from UTC | Uses existing Qatar date helper; explicit requested dates are preserved |
+| Admin | `features/delivery-calendar/DeliveryCalendarPage.tsx` | Initial month, Today button and today's operational row used browser local time | Uses existing `dashboardToday()` Qatar helper |
+| Admin | `features/delivery-calendar/components/CalendarMonthGrid.tsx`, `CalendarDayCell.tsx` | Current week and date highlighting used browser local time | Uses the same existing Qatar date helper |
+
+API paths are relative to `diet-time-api/src`; Admin paths are relative to
+`diet-time-admin-spa/src`. Audit timestamps and serialization were not changed.
+
+### Cross-layer review
+
+- Flutter: reviewed menu browsing, dashboard eligibility, per-order upcoming
+  meals, calendar grouping/navigation, tomorrow's meals, plan start/service-date
+  calculations, and pause/resume pickers. Date keys/comparisons include the year;
+  no fixed 2026/2027 application calendar bounds were found. Existing repository
+  requests serialize complete dates. No annual migration is required by this fix.
+- API: `UpcomingMealService.GetDaysAsync` returns persisted service dates without
+  a year filter. `SubscriptionMenuRules.ServiceDates` iterates complete date
+  boundaries and keeps Friday/weekday restrictions. `DashboardPlanEligibility`
+  uses lifecycle status, entitlement and service dates, rather than creation year.
+  Pause operations preserve persisted schedules. `AdminDeliveryCalendarService`
+  selects overlapping order periods and service dates using inclusive bounds.
+- Menu rotation/publication: recurring template weeks use elapsed complete dates
+  from saved validity/configured rotation anchors. Guest cache keys include the
+  full business/selected date, version and revision. Template/menu/price validity
+  was not extended or bypassed.
+- Admin: reviewed calendar month navigation, menu publishing/weekly configuration,
+  template/pricing validity controls, order/delivery management and report date
+  requests. No fixed annual date limit was found in the reviewed production code.
+  Month navigation uses `addMonths`, preserving the year. No layout changes.
+- PostgreSQL: reviewed checked-in schema, scripts and EF query predicates. No
+  fixed-year rolling-date filter was found. Menus are recurring template
+  week/weekday records, so missing annual January rows cannot be inferred from
+  calendar year alone. Existing constraints permit cross-year validity ranges.
+
+### Validation
+
+- Flutter menu suite: **70 passed**, including fourteen new seven-/fourteen-day
+  response cases at 31 December 2026, 1 January 2027, 30 December 2027,
+  31 January, 28 February 2027, 28 February 2028 and 29 February 2028.
+  The clock is injected at Qatar midnight, menus are unavailable, the last full
+  date remains reachable, and selecting it preserves the returned window.
+- Related Flutter suites: **146 passed**, covering active-plan eligibility,
+  multiple orders, booking cutoff, pause/early resume, start/end dates,
+  tomorrow's confirmation behavior and repository contracts.
+- API: **483 unit tests passed**, including nine new cross-boundary delivery
+  and active/paused-plan cases. **5 new controller tests passed** with an injected
+  `TimeProvider`, verifying Qatar midnight and explicit historical dates.
+- Admin: **16 tests passed**, including new Qatar New Year/midnight and
+  December-to-January/back navigation checks. TypeScript typecheck passed.
+  Existing page tests emit non-failing jsdom network errors from unmocked
+  secondary requests; these are not evidence of live API validation.
+- Targeted Flutter analysis: **no issues**. Whitespace checks passed in all three
+  repositories. API compilation emitted existing unrelated warnings.
+
+New/updated regression files are Flutter `test/guest_menu_test.dart`, API
+`tests/DietTime.UnitTests/YearRolloverTests.cs` and
+`tests/DietTime.Meal.Api.IntegrationTests/CatalogueBusinessDateTests.cs`, and Admin
+`src/features/dashboard/dashboardDates.test.ts` and
+`src/features/delivery-calendar/DeliveryCalendarPage.test.tsx`.
+
+Test output is retained locally under `artifacts/year-rollover-*`.
+
+### Remaining deployment validation
+
+No usable database credentials or `UPCOMING_MEALS_TEST_CONNECTION` were available.
+The local PostgreSQL server requires authentication. Live configuration records,
+January menu availability, deployed functions/jobs and the complete
+Admin-publish → PostgreSQL → API → Flutter flow therefore remain **unverified**.
+The automated controller/unit/widget tests do not substitute for that flow.
+
+Validate live template and price validity, cross-year order counts, views/functions,
+year-specific constraints and scheduler configuration through an authorized
+database session. Do not extend expired records without business approval.
+
+No database data, historical orders, prices, authentication, addresses, UI layout,
+meal-confirmation policy or pause/resume policy was changed. No deployment or
+publication was performed.

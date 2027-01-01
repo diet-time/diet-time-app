@@ -128,7 +128,7 @@ class _BrowseMenuScreenState extends ConsumerState<BrowseMenuScreen> {
       );
       setState(() {
         _homeData = _dashboardOrigin && selectedDate != null
-            ? _dashboardWeek(data, selectedDate)
+            ? _dashboardCalendar(data, selectedDate)
             : data;
         _selectedPlanCode = planCode;
         _selectedDate = selectedDate;
@@ -192,26 +192,30 @@ class _BrowseMenuScreenState extends ConsumerState<BrowseMenuScreen> {
     }
   }
 
-  GuestHomeData _dashboardWeek(GuestHomeData data, DateTime selectedDate) {
+  GuestHomeData _dashboardCalendar(GuestHomeData data, DateTime selectedDate) {
+    // The API owns the rolling calendar window and its availability flags.
+    // Rebuilding a Saturday-Friday week here hides upcoming dates on Fridays.
+    if (data.weeklyCalendar.any((day) => _sameDate(day.date, selectedDate))) {
+      return data;
+    }
     final today = qatarToday(now: ref.read(menuNowProvider)());
-    final weekStart = selectedDate.subtract(
-      Duration(days: (selectedDate.weekday - DateTime.saturday + 7) % 7),
-    );
     final language = _language ?? 'en';
     return GuestHomeData(
       mealPlans: data.mealPlans,
-      weeklyCalendar: List.generate(7, (index) {
-        final date = weekStart.add(Duration(days: index));
-        return GuestCalendarDate(
-          date: date,
-          dayNumber: date.day,
-          dayName: DateFormat('EEEE', language).format(date),
-          shortDayName: DateFormat('EEE', language).format(date),
-          isToday: _sameDate(date, today),
-          isSelected: _sameDate(date, selectedDate),
-          isAvailable: true,
-        );
-      }),
+      weeklyCalendar: [
+        // A fallback catalogue may start after an unpublished selected date.
+        // Keep that selection visible without discarding any returned dates.
+        GuestCalendarDate(
+          date: selectedDate,
+          dayNumber: selectedDate.day,
+          dayName: DateFormat('EEEE', language).format(selectedDate),
+          shortDayName: DateFormat('EEE', language).format(selectedDate),
+          isToday: _sameDate(selectedDate, today),
+          isSelected: true,
+          isAvailable: false,
+        ),
+        ...data.weeklyCalendar,
+      ],
     );
   }
 
@@ -283,7 +287,7 @@ class _BrowseMenuScreenState extends ConsumerState<BrowseMenuScreen> {
       final selectedDate = _resolveDate(data, date);
       setState(() {
         _homeData = _dashboardOrigin && selectedDate != null
-            ? _dashboardWeek(data, selectedDate)
+            ? _dashboardCalendar(data, selectedDate)
             : data;
         _selectedPlanCode = selectedPlanCode;
         _selectedDate = selectedDate;
@@ -415,7 +419,7 @@ class _BrowseMenuScreenState extends ConsumerState<BrowseMenuScreen> {
     setState(() {
       _menuData = data;
       if (_dashboardOrigin && _homeData != null && _selectedDate != null) {
-        _homeData = _dashboardWeek(_homeData!, _selectedDate!);
+        _homeData = _dashboardCalendar(_homeData!, _selectedDate!);
       }
       _selectedMealTimeCode = selectedMealTimeCode;
       _visibleMeals = visibleMeals;

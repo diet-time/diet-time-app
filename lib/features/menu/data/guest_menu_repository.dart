@@ -54,7 +54,15 @@ class HttpGuestMenuRepository implements GuestMenuRepository {
     if (result.statusCode < 200 || result.statusCode >= 300) {
       throw const GuestMenuException();
     }
-    return GuestHomeResponse.fromJson(result.body);
+    final response = GuestHomeResponse.fromJson(result.body);
+    if (kDebugMode) {
+      final dates = response.data.weeklyCalendar;
+      debugPrint(
+        '[GuestMenu] calendar dates=${dates.length} '
+        'start=${dates.firstOrNull?.date} end=${dates.lastOrNull?.date}',
+      );
+    }
+    return response;
   }
 
   @override

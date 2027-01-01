@@ -64,6 +64,97 @@ GuestMenuResponse _orderedBrowsingMenu(
 }
 
 void main() {
+  for (final today in [
+    DateTime(2026, 12, 31),
+    DateTime(2027, 1, 1),
+    DateTime(2027, 12, 30),
+    DateTime(2027, 1, 31),
+    DateTime(2027, 2, 28),
+    DateTime(2028, 2, 28),
+    DateTime(2028, 2, 29),
+  ]) {
+    for (final days in [7, 14]) {
+      testWidgets('dashboard preserves $days API dates from $today', (
+        tester,
+      ) async {
+        final response = _rollingHome(today, days);
+        final repository = _FakeGuestMenuRepository(
+          response,
+          // Missing menus must not collapse the date selector.
+          menuBuilder: (code, date) =>
+              GuestMenuResponse.empty(planCode: code, date: date),
+        );
+        final router = GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, _) => Scaffold(
+                body: TextButton(
+                  onPressed: () => context.push('/menu'),
+                  child: const Text('Open rollover menu'),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: '/menu',
+              builder: (_, _) => const BrowseMenuScreen(fromDashboard: true),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              menuNowProvider.overrideWithValue(
+                () => DateTime.utc(
+                  today.year,
+                  today.month,
+                  today.day,
+                ).subtract(const Duration(hours: 3)),
+              ),
+              guestMenuRepositoryProvider.overrideWithValue(repository),
+              otpAuthControllerProvider.overrideWith(() => _MenuTestAuth(true)),
+            ],
+            child: MaterialApp.router(
+              routerConfig: router,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open rollover menu'));
+        await tester.pumpAndSettle();
+        expect(repository.calls.single.date, today);
+        expect(repository.menuCalls.single.date, today);
+        final scroller = tester.widget<ListView>(
+          find.byKey(const ValueKey('guestDateScroller')),
+        );
+        expect(scroller.childrenDelegate.estimatedChildCount, days * 2 - 1);
+        // Build the final lazy card, verifying the complete date (including year).
+        scroller.controller!.jumpTo(
+          scroller.controller!.position.maxScrollExtent,
+        );
+        await tester.pumpAndSettle();
+        final last = today.add(Duration(days: days - 1));
+        final lastCard = find.byKey(
+          ValueKey('guest-date-${last.toIso8601String()}'),
+        );
+        expect(lastCard, findsOneWidget);
+        await tester.tap(lastCard);
+        await _load(tester);
+        expect(repository.menuCalls.last.date, last);
+        expect(
+          tester
+              .widget<ListView>(find.byKey(const ValueKey('guestDateScroller')))
+              .childrenDelegate
+              .estimatedChildCount,
+          days * 2 - 1,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('missing meal nutrients remain unavailable rather than zero', (
     tester,
   ) async {
@@ -190,7 +281,7 @@ void main() {
 
   for (final scenario in ['today', 'unpublished', 'friday']) {
     testWidgets(
-      'dashboard date uses Qatar current week and preserves $scenario availability',
+      'dashboard date uses Qatar rolling calendar and preserves $scenario availability',
       (tester) async {
         final now = scenario == 'friday'
             ? DateTime.utc(2026, 11, 5, 22)
@@ -199,7 +290,7 @@ void main() {
             ? DateTime(2026, 11, 6)
             : DateTime(2026, 10, 31);
         final repository = _FakeGuestMenuRepository(
-          GuestHomeResponse.fromJson(_fixtureJson()),
+          _rollingHome(today, 7),
           unavailableDate: scenario == 'today' ? null : today,
           menuBuilder: (code, date) => scenario == 'unpublished'
               ? GuestMenuResponse.empty(planCode: code, date: date)
@@ -273,7 +364,7 @@ void main() {
               .color,
           const Color(0xFF00674E),
         );
-        // This Saturday is in today's Qatar week, rather than the API's July fixture week.
+        // The API's entire rolling window survives unavailable-menu fallback.
         final scroller = tester.widget<ListView>(
           find.byKey(const ValueKey('guestDateScroller')),
         );
@@ -1552,6 +1643,24 @@ Future<void> _load(WidgetTester tester) async {
 Future<void> _useTallSurface(WidgetTester tester) async {
   await tester.binding.setSurfaceSize(const Size(800, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
+}
+
+GuestHomeResponse _rollingHome(DateTime start, int days) {
+  final json = _fixtureJson();
+  (json['data'] as Map<String, dynamic>)['weeklyCalendar'] = [
+    for (var offset = 0; offset < days; offset++)
+      {
+        'date': start.add(Duration(days: offset)).toIso8601String(),
+        'dayNumber': start.add(Duration(days: offset)).day,
+        'dayName': 'Day $offset',
+        'shortDayName': 'D$offset',
+        'isToday': offset == 0,
+        'isSelected': offset == 0,
+        'isAvailable':
+            start.add(Duration(days: offset)).weekday != DateTime.friday,
+      },
+  ];
+  return GuestHomeResponse.fromJson(json);
 }
 
 Widget _app({
