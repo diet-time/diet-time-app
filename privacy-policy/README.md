@@ -115,6 +115,15 @@ not mean the hosting provider receives no connection information.
 
 ### If publishing from an existing repository
 
+For this application repository, the root `index.html` redirects visitors to
+`privacy-policy/`. Publish the branch containing both files from `/(root)` so
+`https://diet-time.github.io/diet-time-app/` opens the privacy policy instead of
+rendering the application README. The direct policy URL is
+`https://diet-time.github.io/diet-time-app/privacy-policy/`.
+Commit and push the root `index.html` and the `privacy-policy` folder, then wait
+for the Pages deployment to finish. The application README does not need to be
+edited or removed. These local changes do not update the hosted site until deployed.
+
 Branch-based GitHub Pages sources support `/(root)` or `/docs`, not an arbitrary
 `/privacy-policy` source folder. Either copy these two files to a dedicated
 publishing branch’s root, or place the HTML at `docs/privacy-policy/index.html`
