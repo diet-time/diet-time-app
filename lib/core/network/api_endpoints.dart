@@ -7,6 +7,8 @@ abstract final class ApiEndpoints {
   static const guestAllergens = '/api/v1/guest/allergens';
   static const customerProfile = '/api/v1/customer/profile';
   static const customerAccountProfile = '/api/customers/profile';
+  static const deleteAccount = '/api/customers/me';
+  static const accountDeletionStatus = '/api/customers/me/deletion';
   static const mealPlans = '/api/v1/meal-plan-categories';
   static const deliveryTimeSlots = '/api/v1/delivery-time-slots';
   static const orders = '/api/v1/orders';

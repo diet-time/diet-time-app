@@ -7,6 +7,42 @@ extension CustomerCopy on BuildContext {
     final copy = lookupAppLocalizations(Localizations.localeOf(this));
     final arabic = Localizations.localeOf(this).languageCode == 'ar';
     return switch (value) {
+      'Your account has been deleted. Local cleanup could not finish. Please retry to clear this device.' =>
+        arabic
+            ? 'تم حذف حسابك. تعذر إكمال مسح البيانات المحلية. يرجى إعادة المحاولة لمسح بيانات هذا الجهاز.'
+            : value,
+      'Delete Account' => arabic ? 'حذف الحساب' : value,
+      'Delete your account?' => arabic ? 'هل تريد حذف حسابك؟' : value,
+      'Keep My Account' => arabic ? 'الاحتفاظ بحسابي' : value,
+      'Delete My Account' => arabic ? 'حذف حسابي' : value,
+      'Account deletion pending' =>
+        arabic ? 'طلب حذف الحساب قيد الانتظار' : value,
+      'Check status' => arabic ? 'التحقق من الحالة' : value,
+      'Active subscriptions' => arabic ? 'الاشتراكات النشطة' : value,
+      'Pending orders' => arabic ? 'الطلبات المعلقة' : value,
+      'Outstanding payments' => arabic ? 'المدفوعات المستحقة' : value,
+      'Currently scheduled through' => arabic ? 'مجدول حالياً حتى' : value,
+      'Permanently deleting your account will remove your profile and associated personal information, subject to any legally required data retention. This action cannot be undone.' =>
+        arabic
+            ? 'سيؤدي حذف حسابك نهائياً إلى إزالة ملفك الشخصي والمعلومات الشخصية المرتبطة به، مع مراعاة أي احتفاظ بالبيانات يفرضه القانون. لا يمكن التراجع عن هذا الإجراء.'
+            : value,
+      'Subscriptions and orders continue under their existing terms. Deletion does not cancel them or issue refunds. If obligations remain, your request is saved and checked hourly. Deletion is expected within 24 hours after all orders, subscriptions and payment obligations are resolved. Schedule changes may extend this timeframe. You can check the status here.' =>
+        arabic
+            ? 'تستمر الاشتراكات والطلبات وفق شروطها الحالية. لا يؤدي الحذف إلى إلغائها أو استرداد الأموال. إذا بقيت التزامات، يُحفظ طلبك ويُفحص كل ساعة. يُتوقع إتمام الحذف خلال 24 ساعة بعد تسوية جميع الطلبات والاشتراكات والتزامات الدفع. قد تؤدي تغييرات الجدول إلى تمديد هذه المدة. يمكنك التحقق من الحالة هنا.'
+            : value,
+      'Your session has expired. Please sign in again to delete your account.' =>
+        arabic
+            ? 'انتهت صلاحية جلستك. يرجى تسجيل الدخول مجدداً لحذف حسابك.'
+            : value,
+      'Unable to confirm deletion. Please check your connection and try again. Your account may already be processing; retry to check its status.' =>
+        arabic
+            ? 'تعذر تأكيد الحذف. يرجى التحقق من اتصالك والمحاولة مجدداً. قد يكون طلب حذف حسابك قيد المعالجة بالفعل؛ أعد المحاولة للتحقق من حالته.'
+            : value,
+      'Account deleted successfully' => arabic ? 'تم حذف الحساب بنجاح' : value,
+      'Your account and associated personal information have been deleted, except for records we are required to retain.' =>
+        arabic
+            ? 'تم حذف حسابك والمعلومات الشخصية المرتبطة به، باستثناء السجلات التي يتعين علينا الاحتفاظ بها.'
+            : value,
       'No active meal plan.' => arabic ? 'لا توجد خطة وجبات نشطة.' : value,
       'Your Meal Calendar' => arabic ? 'تقويم وجباتك' : value,
       'View and manage your daily meals.' =>

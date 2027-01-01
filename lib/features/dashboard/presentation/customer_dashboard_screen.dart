@@ -1,4 +1,5 @@
 import 'package:diet_time/core/widgets/support_contact_sheet.dart';
+import 'package:diet_time/features/dashboard/presentation/account_deletion_dialog.dart';
 import 'package:diet_time/features/dashboard/presentation/dashboard_plan_status_colors.dart';
 import 'package:diet_time/features/dashboard/presentation/dashboard_matte_surface.dart';
 import 'package:diet_time/features/dashboard/domain/package_management.dart';
@@ -53,6 +54,7 @@ class _CustomerDashboardScreenState
   final _mealSectionKey = GlobalKey();
   Timer? _statusRefresh;
   bool _foreground = true;
+  bool _deletingAccount = false;
 
   void _selectTab(int index) => setState(() {
     _visitedTabs.add(_tabIndex);
@@ -181,6 +183,7 @@ class _CustomerDashboardScreenState
         onEditProfile: _openCustomerProfile,
         onQuestionnaire: _openQuestionnaire,
         onLogout: _confirmLogout,
+        onDeleteAccount: _deleteAccount,
         tourSetting: const AppTourSetting(),
       ),
     ];
@@ -372,6 +375,32 @@ class _CustomerDashboardScreenState
     if (confirmed != true || !mounted) return;
     await ref.read(customerProfileControllerProvider.notifier).logout();
     if (mounted) _goToPhoneLogin();
+  }
+
+  Future<void> _deleteAccount() async {
+    if (_deletingAccount) return;
+    _deletingAccount = true;
+    try {
+      final completed = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AccountDeletionDialog(
+          onCompleted: () => ref
+              .read(customerProfileControllerProvider.notifier)
+              .clearDeletedAccount(),
+        ),
+      );
+      if (completed != true || !mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final success = context.customerCopy('Account deleted successfully');
+      final detail = context.customerCopy(
+        'Your account and associated personal information have been deleted, except for records we are required to retain.',
+      );
+      _goToPhoneLogin();
+      messenger.showSnackBar(SnackBar(content: Text('$success\n$detail')));
+    } finally {
+      _deletingAccount = false;
+    }
   }
 
   void _goToPhoneLogin() => context.go(

@@ -70,6 +70,7 @@ class ApiClient {
         'POST' => client.postUrl(uri),
         'PUT' => client.putUrl(uri),
         'PATCH' => client.patchUrl(uri),
+        'DELETE' => client.deleteUrl(uri),
         _ => throw ArgumentError.value(method, 'method'),
       };
       final request = await opening

@@ -1,5 +1,7 @@
 import 'package:diet_time/core/network/api_client.dart';
 import 'package:diet_time/core/storage/shared_preferences_service.dart';
+import 'package:diet_time/core/storage/secure_storage_service.dart';
+import 'package:diet_time/features/dashboard/presentation/package_management_provider.dart';
 import 'package:diet_time/features/authentication/presentation/otp_auth_controller.dart';
 import 'package:diet_time/features/checkout/presentation/checkout_controller.dart';
 import 'package:diet_time/features/dashboard/data/customer_account_profile_repository.dart';
@@ -131,7 +133,7 @@ class CustomerProfileController extends Notifier<CustomerProfileState> {
     }
   }
 
-  Future<void> logout() async {
+  Future<void> logout({bool requiresLogin = true}) async {
     await ref.read(otpAuthControllerProvider.notifier).signOut();
     final preferences = ref.read(sharedPreferencesServiceProvider);
     await Future.wait([
@@ -142,7 +144,20 @@ class CustomerProfileController extends Notifier<CustomerProfileState> {
     ref.read(checkoutControllerProvider.notifier).clear();
     ref.read(customerDashboardControllerProvider.notifier).clear();
     ref.invalidate(profilePersistenceControllerProvider);
-    state = const CustomerProfileState(requiresLogin: true);
+    state = CustomerProfileState(requiresLogin: requiresLogin);
+  }
+
+  /// Called only after the API returns a completed deletion receipt.
+  Future<void> clearDeletedAccount() async {
+    await logout(requiresLogin: false);
+    await ref.read(secureStorageServiceProvider).clear();
+    final preferences = ref.read(sharedPreferencesServiceProvider);
+    await Future.wait([
+      preferences.remove('hasCompletedPersonalization'),
+      preferences.remove('hasCompletedProfile'),
+    ]);
+    ref.invalidate(packageManagementProvider);
+    ref.invalidate(packageScheduleChangesProvider);
   }
 
   Future<T?> _withRefresh<T>(Future<T> Function() operation) async {

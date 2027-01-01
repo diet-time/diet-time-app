@@ -9,6 +9,7 @@ class CustomerProfileTab extends StatelessWidget {
     required this.onEditProfile,
     required this.onQuestionnaire,
     this.onLogout,
+    this.onDeleteAccount,
     this.tourSetting,
     super.key,
   });
@@ -18,6 +19,7 @@ class CustomerProfileTab extends StatelessWidget {
   final VoidCallback onEditProfile;
   final VoidCallback onQuestionnaire;
   final VoidCallback? onLogout;
+  final VoidCallback? onDeleteAccount;
   final Widget? tourSetting;
 
   @override
@@ -90,6 +92,17 @@ class CustomerProfileTab extends StatelessWidget {
           ),
         ),
       ],
+      if (onDeleteAccount != null)
+        TextButton.icon(
+          key: const ValueKey('deleteCustomerAccount'),
+          onPressed: onDeleteAccount,
+          style: TextButton.styleFrom(foregroundColor: const Color(0xFFB34A48)),
+          icon: const Icon(Icons.delete_outline_rounded, size: 18),
+          label: Text(
+            context.customerCopy('Delete Account'),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
     ],
   );
 }
