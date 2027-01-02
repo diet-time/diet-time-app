@@ -392,12 +392,11 @@ class _CustomerDashboardScreenState
       );
       if (completed != true || !mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-      final success = context.customerCopy('Account deleted successfully');
-      final detail = context.customerCopy(
-        'Your account and associated personal information have been deleted, except for records we are required to retain.',
+      final success = context.customerCopy(
+        'Your account has been successfully deleted.',
       );
       _goToPhoneLogin();
-      messenger.showSnackBar(SnackBar(content: Text('$success\n$detail')));
+      messenger.showSnackBar(SnackBar(content: Text(success)));
     } finally {
       _deletingAccount = false;
     }

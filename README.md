@@ -2198,155 +2198,92 @@ publication was performed.
 
 ## Account deletion
 
-The Profile screen now has a Delete Account action below Logout. It opens an
-English/Arabic confirmation dialog, checks current obligations, and requires
-explicit confirmation. Existing profile rows and styling are preserved.
+The Profile screen keeps its existing Delete Account action below Logout.
+The English/Arabic dialog asks for explicit confirmation and explains that
+personal and delivery details are removed and account access ends. Existing
+orders, meal selections, schedules and subscription/payment states remain;
+deletion does not automatically cancel purchases or issue refunds.
 
-### API
+### Immediate API operation
 
-Both endpoints require a valid JWT bearer token, including in development.
-Ownership comes exclusively from its name-identifier claim.
+`DELETE /api/customers/me` requires a valid JWT bearer token and JSON
+`{"confirmDeletion":true}`. The API identifies the customer only from the token,
+executes the deletion immediately in a serializable database transaction, commits,
+and returns HTTP 200 with `data.status = "completed"`.
 
-| Endpoint | Behavior |
-| --- | --- |
-| `GET /api/customers/me/deletion` | Returns `ready`, `pending`, or `completed`, counts of unresolved obligations, the current scheduled-through date, and request/completion timestamps. |
-| `DELETE /api/customers/me` | Requires JSON `{"confirmDeletion":true}`. Returns 200 for completed deletion, or 202 for a saved pending request. Repeating a completed request with the still-valid original token returns the same completion receipt. |
+There is no account deletion status endpoint, pending-request dependency,
+waiting period, polling or account deletion background worker. Other existing
+scheduled workers are unchanged. No database schema change or setup SQL is
+required. Any previously deployed `account_deletion_requests` table is unused;
+this update does not drop tables or automatically process legacy pending rows.
 
 Missing/invalid authentication returns 401, missing confirmation returns 400,
-non-customer/staff identities return 403, and concurrent transaction conflicts
-return 409 with a retry response. Existing exception handling reports database
-failures. Nothing is committed if the deletion transaction fails.
+and non-customer/staff identities return 403. Concurrent transaction conflicts
+return 409 with a retry message. Database failures return a safe 500 response.
+Every failed deletion rolls back its transaction; logs contain safe metadata
+rather than customer data. A repeat DELETE using the original, still-valid JWT
+succeeds when that identity has already been removed, without another table.
 
-The current schema represents purchased subscriptions using orders and their
-subscription service days; there is no separate customer subscription entity.
-Nonterminal orders/subscriptions and outstanding payments defer deletion.
-Cancelled/rejected purchases do not create payment obligations, but a pending
-refund remains an unresolved obligation. Existing cancellation, payment and
-refund rules are unchanged.
+### Personal data, business records and foreign keys
 
-The hourly worker retries saved requests automatically. The customer sees the
-conditional target: within 24 hours after all obligations are resolved. The
-scheduled-through date is shown as the current schedule, not a guaranteed
-deletion date. Requests remain pending while existing workflows still consider
-obligations unresolved; further purchases or schedule changes can extend this.
-Customers do not have to contact support to lodge a request.
+The transaction removes authentication/refresh/OTP records, customer and account
+profiles, exclusively linked legacy customer records, saved addresses, wellness
+information, dietary/allergen preferences, user attributes and personal
+notification payloads. Identity claims/logins/roles/tokens are removed through
+existing foreign keys.
 
-### Database and retained records
+Order amounts, payment and order statuses, purchased meal selections, service
+dates, pause schedules and approval history remain. Free-text personal notes,
+user identifiers and delivery address snapshots are anonymised. Other staff
+identifiers are preserved. Personal reasons are removed from pause-request JSON
+without discarding its operational dates or version fields. No refund or
+cancellation action is invoked. Existing fulfillment may be affected by removal
+of delivery details; the confirmation explicitly warns the customer.
 
-The implementation uses the existing EF mappings, foreign-key configuration,
-and checked-in PostgreSQL schema. The standalone PostgreSQL script
-`diet-time-api/database/scripts/account_deletion.sql` adds
-`public.account_deletion_requests`, keyed by
-user UUID with request/completion timestamps and an index for pending work.
-There are no new dependencies or changes to existing table definitions.
+Orders are detached from saved address IDs before addresses are deleted.
+An inactive, anonymised profile UUID anchor remains only where retained orders
+need its foreign key; its user link, name, birth date, wellness and preference
+fields are cleared. Shared plans, menus, branches and other customers remain.
 
-Run this script against the application database **before deploying the API**.
-It is transactional and safe to rerun: existing requests and receipts are kept.
-No EF migration or migration-history entry is needed. The EF model mapping stays
-in place for normal application queries and test database creation.
+Audit handling preserves financial/security/mutation/shared/unknown events,
+removes the deleted customer's actor name/ID, and anonymises only their owned
+personal target identifiers. Eligible successful personal-profile/address reads
+are removed with **audit_event_targets deleted before audit_events**, using a
+materialised list of event IDs. Foreign-key constraints stay enabled, including
+RESTRICT relationships, and shared event targets are preserved. The existing
+API audit middleware still records the deletion itself.
 
-From the `diet-time-api` directory, with `DATABASE_URL` set in your environment:
+The existing token guard checks whether the identity still exists. Deleted
+identities cannot access protected customer APIs; refresh tokens are deleted.
+A newly verified registration with the same phone creates a new identity with
+no access to the previous customer's records.
 
-```powershell
-psql --dbname "$env:DATABASE_URL" --set ON_ERROR_STOP=1 --file database/scripts/account_deletion.sql
-```
+### Flutter completion and errors
 
-Alternatively, execute the complete script in your PostgreSQL query tool. It
-only prepares the receipt table and index; customer deletion remains an
-authenticated API operation. If the earlier EF migration was already applied,
-the script preserves that table and its data; leave its existing migration
-history entry intact.
+After the one DELETE succeeds, the client clears access/refresh tokens, cached
+questionnaires and customer preferences, resets profile/dashboard/checkout/
+package state, replaces navigation with the existing phone login, and displays:
 
-Deletion uses a serializable transaction and a per-user transaction advisory
-lock. It removes Identity users and their claims/logins/roles/tokens, refresh
-tokens, OTP challenges, user attributes, user-management profiles and exclusively
-linked customer records; addresses, nutrition targets, dietary preferences and
-allergens; message payloads and notifications; and historical meal selections,
-package request notes, pause records, and related identifying audit entries.
-No device-token entity exists in the current model; user attributes are removed.
+> Your account has been successfully deleted.
 
-Financial order amounts, statuses, items and dates remain. Delivery snapshots,
-coordinates, free-text notes, coupon codes and account identifiers are removed.
-An inactive profile UUID anchor is retained only when an order references it;
-its name, birth date, wellness fields, preferences and user link are erased.
-Shared meal plans, menus, branches and other customers are preserved. Only a
-deleted customer's custom-plan association is detached. Existing business-record
-retention policies still govern the retained ledger and backups; this change
-does not create a new legal retention period or purge external provider storage.
+There is no authenticated status request after deletion. A device cleanup
+failure retries only local cleanup. Network, expired-authentication and backend
+failures preserve local customer data and allow an explicit retry. Loading
+prevents duplicate submissions or dismissal while deletion is in progress.
+Language preferences remain unchanged.
 
-Completed-request UUIDs and timestamps provide idempotency and session
-revocation without retaining names, phone numbers, email addresses or tokens.
-Middleware rejects completed identities on protected APIs. Only their deletion
-receipt/retry is allowed until their existing access token expires. Refresh
-tokens and the old identity are physically removed. A verified phone number can
-register again with a new UUID and no access to previous customer records.
+### Validation
 
-### Client behavior
+Deletion tests cover confirmation in English/Arabic, no request before
+confirmation, exactly one DELETE without a status request, successful local
+cleanup and navigation replacement, cleanup-only retries, duplicate prevention,
+and network/authentication/server errors. PostgreSQL tests cover no orders,
+completed orders, pending orders and multiple active subscriptions, unpaid
+orders without refunds, preserved meals/pauses/schedules, token and refresh-token
+revocation, repeated deletion, phone re-registration, another customer's
+isolation, shared legacy records, audit child/parent RESTRICT constraints,
+retained audit anonymisation and injected transactional rollback.
 
-The client preserves credentials and local data on network, authentication or
-server failures, and while a request is pending. It disables repeated submissions
-and closing during a request. It never treats HTTP 202 as completed deletion.
-Only a completed receipt triggers sign-out, secure-storage clearing (including
-questionnaire caches), removal of customer preferences and clearing of profile,
-checkout, dashboard and package state. Language preferences remain. Device
-cleanup failures have a local retry and do not resubmit deletion. Successful
-cleanup replaces navigation with the existing phone login and shows the supplied
-success title and message.
-
-### Changed files
-
-Flutter repository:
-
-- `lib/features/dashboard/presentation/customer_profile_tab.dart`
-- `lib/features/dashboard/presentation/customer_dashboard_screen.dart`
-- `lib/features/dashboard/presentation/customer_profile_controller.dart`
-- `lib/features/dashboard/presentation/account_deletion_dialog.dart` (new)
-- `lib/features/dashboard/data/account_deletion_repository.dart` (new)
-- `lib/core/network/api_client.dart` (DELETE transport support)
-- `lib/core/network/api_endpoints.dart`
-- `lib/app/localization/customer_copy.dart`
-- `test/account_deletion_test.dart` (new)
-- `README.md` (account deletion documentation)
-- `docs/account-deletion.md` (link to the README section)
-
-Adjacent `diet-time-api` repository:
-
-- `src/Apis/DietTime.Meal.Api/Controllers/AccountDeletionController.cs` (new)
-- `src/Apis/DietTime.Meal.Api/AccountDeletionWorker.cs` (new)
-- `src/Apis/DietTime.Meal.Api/Middleware/DeletedAccountMiddleware.cs` (new)
-- `src/Apis/DietTime.Meal.Api/Program.cs`
-- `src/BuildingBlocks/DietTime.Persistence/AccountDeletionService.cs` (new)
-- `src/BuildingBlocks/DietTime.Persistence/DietTimeDbContext.cs`
-- `database/scripts/account_deletion.sql` (new; replaces the account deletion EF migration)
-- `tests/DietTime.Meal.Api.IntegrationTests/AccountDeletionTests.cs` (new)
-- `tests/DietTime.Meal.Api.IntegrationTests/DietTime.Meal.Api.IntegrationTests.csproj`
-  (copies the standalone SQL into the test output).
-- `tests/DietTime.Meal.Api.IntegrationTests/TwilioConfigurationApiTests.cs`
-  (injects a deletion-state lookup double into existing database-free tests).
-
-### Validation and rollout
-
-- Flutter analyzer: no issues.
-- Flutter deletion/profile/authentication/persistence tests: 34 passed.
-- Existing .NET unit suite: 483 passed.
-- Focused API/PostgreSQL and authorization regression tests: 38 passed,
-  including nine deletion tests using a disposable local PostgreSQL instance.
-- Broader API suite without opt-in database environments: 172 passed,
-  177 skipped. The nine new PostgreSQL deletion tests were executed separately
-  in the focused run above.
-- Test logs are in `artifacts/account-deletion-*.log`.
-
-Coverage includes no orders, completed orders, pending orders, active and
-multiple subscriptions, outstanding payments, repeated requests, unauthenticated
-and unconfirmed requests, injected transaction rollback, old access-token
-rejection, phone re-registration, another customer's isolation, SQL setup and
-safe reruns preserving completed receipts, network interruption, expired
-authentication, English/Arabic copy,
-duplicate submission prevention, and secure/local-state cleanup and retry.
-Real-device navigation and platform keychain behavior still need a device smoke
-test; widget/service tests do not replace that check.
-
-Run `diet-time-api/database/scripts/account_deletion.sql`
-**before deploying the API**, because protected API requests consult the receipt
-table. Then deploy the API/worker and Flutter client. No live/production database
-has been modified by this implementation.
+Logs are in `artifacts/immediate-deletion-*.log`. Database tests use a disposable
+local PostgreSQL instance; no production database is modified. Platform keychain
+behavior and device navigation still merit a real-device smoke test.

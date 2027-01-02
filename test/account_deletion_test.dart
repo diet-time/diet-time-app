@@ -1,8 +1,15 @@
 import 'dart:async';
+import 'package:diet_time/app/router/app_router.dart';
 import 'package:diet_time/core/network/api_client.dart';
 import 'package:diet_time/core/storage/secure_storage_service.dart';
 import 'package:diet_time/features/authentication/data/mock_authentication_service.dart';
 import 'package:diet_time/features/dashboard/presentation/customer_profile_controller.dart';
+import 'package:diet_time/features/dashboard/data/customer_account_profile_repository.dart';
+import 'package:diet_time/features/dashboard/domain/customer_account_profile.dart';
+import 'package:diet_time/features/personalization/presentation/personalization_controller.dart';
+import 'package:diet_time/features/dashboard/presentation/customer_dashboard_controller.dart';
+import 'package:diet_time/features/dashboard/presentation/customer_dashboard_screen.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:diet_time/features/dashboard/data/account_deletion_repository.dart';
 import 'package:diet_time/features/dashboard/presentation/account_deletion_dialog.dart';
@@ -13,6 +20,106 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'an in-flight profile response cannot restore personal data after deletion cleanup',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final pending = Completer<CustomerAccountProfile>();
+      final container = ProviderContainer(
+        overrides: [
+          secureStorageServiceProvider.overrideWithValue(_MemoryStorage()),
+          authenticationServiceProvider.overrideWithValue(
+            MockAuthenticationService(),
+          ),
+          customerAccountProfileRepositoryProvider.overrideWithValue(
+            _PendingProfile(pending.future),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(
+        customerProfileControllerProvider.notifier,
+      );
+      final loading = controller.load();
+      await controller.clearDeletedAccount();
+      pending.complete(
+        const CustomerAccountProfile(
+          id: 'deleted',
+          fullName: 'Private name',
+          mobileNumber: '+97455555555',
+        ),
+      );
+      await loading;
+      expect(container.read(customerProfileControllerProvider).profile, isNull);
+      expect(
+        container.read(personalizationControllerProvider).preferredName,
+        isNull,
+      );
+    },
+  );
+  testWidgets(
+    'full deletion clears the device, replaces navigation and shows success without a status request',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final api = _Api();
+      final storage = _MemoryStorage();
+      final router = GoRouter(
+        initialLocation: AppRoutes.home,
+        routes: [
+          GoRoute(
+            path: AppRoutes.home,
+            builder: (_, _) => const CustomerDashboardScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.phoneLogin,
+            builder: (_, _) => const Scaffold(body: Text('Existing login')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            secureStorageServiceProvider.overrideWithValue(storage),
+            authenticationServiceProvider.overrideWithValue(
+              MockAuthenticationService(),
+            ),
+            customerDashboardControllerProvider.overrideWith(
+              _DeletionDashboard.new,
+            ),
+            customerProfileControllerProvider.overrideWith(
+              _DeletionProfile.new,
+            ),
+            accountDeletionRepositoryProvider.overrideWithValue(
+              AccountDeletionRepository(api, () async => 'token'),
+            ),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('dashboardProfileTab')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('deleteCustomerAccount')));
+      await tester.pumpAndSettle();
+      expect(api.requests, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('confirmDeleteAccount')));
+      await tester.pumpAndSettle();
+      expect(find.text('Existing login'), findsOneWidget);
+      expect(
+        find.text('Your account has been successfully deleted.'),
+        findsOneWidget,
+      );
+      expect(router.canPop(), isFalse);
+      expect(storage.values, isEmpty);
+      expect(api.requests, ['DELETE']);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   test(
     'completed deletion removes credentials, questionnaire caches and customer preferences',
     () async {
@@ -59,10 +166,11 @@ void main() {
         find.textContaining('Local cleanup could not finish'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Check status'));
+      await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(attempts, 2);
       expect(api.deletes, 1);
+      expect(api.requests, ['DELETE']);
       expect(find.byType(AccountDeletionDialog), findsNothing);
     },
   );
@@ -76,7 +184,7 @@ void main() {
   });
 
   test(
-    'accepted responses stay pending and malformed responses fail closed',
+    'accepted or malformed responses never trigger successful cleanup',
     () async {
       final api = _Api()
         ..deleteResponse = const ApiResponse(
@@ -86,7 +194,7 @@ void main() {
           },
         );
       final repository = AccountDeletionRepository(api, () async => 'token');
-      expect((await repository.delete()).completed, isFalse);
+      await expectLater(repository.delete(), throwsA(isA<ApiException>()));
       api.deleteResponse = const ApiResponse(
         statusCode: 202,
         body: {
@@ -146,6 +254,7 @@ void main() {
         cleaned = true;
       });
       expect(api.deletes, 0);
+      expect(api.requests, isEmpty);
       expect(
         find.text(
           language == 'ar' ? 'هل تريد حذف حسابك؟' : 'Delete your account?',
@@ -172,41 +281,41 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('confirmDeleteAccount')));
     await tester.pumpAndSettle();
     expect(api.deletes, 1);
+    expect(api.requests, ['DELETE']);
     expect(cleaned, isTrue);
     expect(find.byType(AccountDeletionDialog), findsNothing);
   });
 
-  testWidgets('pending request displays counts and timeframe without cleanup', (
+  testWidgets('confirmation explains existing orders without status checks', (
     tester,
   ) async {
-    final api = _Api()
-      ..deleteResponse = const ApiResponse(
-        statusCode: 202,
-        body: {
-          'data': {
-            'status': 'pending',
-            'activeSubscriptions': 2,
-            'pendingOrders': 1,
-            'outstandingPayments': 1,
-          },
-        },
-      );
+    final api = _Api();
     var cleaned = false;
     await _open(tester, api, 'en', () async {
       cleaned = true;
     });
-    await tester.tap(find.byKey(const ValueKey('confirmDeleteAccount')));
-    await tester.pumpAndSettle();
-    expect(find.text('Account deletion pending'), findsOneWidget);
-    expect(find.text('Active subscriptions: 2'), findsOneWidget);
-    expect(find.textContaining('24 hours'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'will not automatically cancel them or issue refunds',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('will be permanently deleted'), findsOneWidget);
+    expect(find.text('Check status'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(api.requests, isEmpty);
     expect(cleaned, isFalse);
   });
 
   testWidgets('network interruption and expired auth preserve local state', (
     tester,
   ) async {
-    for (final failure in [ApiFailure.network, ApiFailure.unauthorized]) {
+    for (final failure in [
+      ApiFailure.network,
+      ApiFailure.timeout,
+      ApiFailure.server,
+      ApiFailure.unauthorized,
+    ]) {
       final api = _Api()..failure = failure;
       var cleaned = false;
       await _open(tester, api, 'en', () async {
@@ -217,9 +326,9 @@ void main() {
       expect(cleaned, isFalse);
       expect(
         find.textContaining(
-          failure == ApiFailure.network
-              ? 'check your connection'
-              : 'session has expired',
+          failure == ApiFailure.unauthorized
+              ? 'session has expired'
+              : 'check your connection',
         ),
         findsOneWidget,
       );
@@ -306,14 +415,9 @@ class _Api extends ApiClient {
   Map<String, String>? headers;
   Map<String, dynamic>? body;
   int deletes = 0;
+  final requests = <String>[];
   ApiFailure? failure;
   Completer<ApiResponse>? pending;
-  ApiResponse response = const ApiResponse(
-    statusCode: 200,
-    body: {
-      'data': {'status': 'ready'},
-    },
-  );
   ApiResponse deleteResponse = const ApiResponse(
     statusCode: 200,
     body: {
@@ -332,12 +436,15 @@ class _Api extends ApiClient {
     this.path = path;
     this.headers = headers;
     this.body = body;
+    requests.add(method);
     if (method == 'DELETE') {
       deletes++;
       if (failure != null) throw ApiException(failure!);
       return pending?.future ?? deleteResponse;
     }
-    return response;
+    throw StateError(
+      'Only an explicit DELETE is allowed for account deletion.',
+    );
   }
 }
 
@@ -363,4 +470,29 @@ class _MemoryStorage extends SecureStorageService {
 
   @override
   Future<void> clear() async => values.clear();
+}
+
+class _DeletionDashboard extends CustomerDashboardController {
+  @override
+  CustomerDashboardState build() => const DashboardNoOrders();
+  @override
+  Future<void> initialize({String? profileId, bool force = false}) async {}
+}
+
+class _DeletionProfile extends CustomerProfileController {
+  @override
+  CustomerProfileState build() => const CustomerProfileState(hasLoaded: true);
+  @override
+  Future<void> load({bool force = false}) async {}
+}
+
+class _PendingProfile implements CustomerAccountProfileRepository {
+  const _PendingProfile(this.profile);
+  final Future<CustomerAccountProfile> profile;
+  @override
+  Future<CustomerAccountProfile> getProfile() => profile;
+  @override
+  Future<CustomerAccountProfile> updateProfile(
+    UpdateCustomerProfileRequest request,
+  ) => throw UnimplementedError();
 }

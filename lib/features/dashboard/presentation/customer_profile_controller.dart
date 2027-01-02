@@ -68,10 +68,12 @@ final customerProfileControllerProvider =
     );
 
 class CustomerProfileController extends Notifier<CustomerProfileState> {
+  int _generation = 0;
   @override
   CustomerProfileState build() => const CustomerProfileState();
 
   Future<void> load({bool force = false}) async {
+    final generation = _generation;
     if (state.isLoading ||
         (!force && state.hasLoaded && state.profile != null)) {
       return;
@@ -81,7 +83,7 @@ class CustomerProfileController extends Notifier<CustomerProfileState> {
       final profile = await _withRefresh(
         () => ref.read(customerAccountProfileRepositoryProvider).getProfile(),
       );
-      if (profile == null) return;
+      if (profile == null || !ref.mounted || generation != _generation) return;
       _syncSharedProfile(profile);
       state = state.copyWith(
         profile: profile,
@@ -90,6 +92,7 @@ class CustomerProfileController extends Notifier<CustomerProfileState> {
         errorMessage: null,
       );
     } on Object {
+      if (!ref.mounted || generation != _generation) return;
       state = state.copyWith(
         isLoading: false,
         hasLoaded: true,
@@ -99,6 +102,7 @@ class CustomerProfileController extends Notifier<CustomerProfileState> {
   }
 
   Future<bool> save(UpdateCustomerProfileRequest request) async {
+    final generation = _generation;
     if (state.isSaving) return false;
     state = state.copyWith(
       isSaving: true,
@@ -111,11 +115,13 @@ class CustomerProfileController extends Notifier<CustomerProfileState> {
             .read(customerAccountProfileRepositoryProvider)
             .updateProfile(request),
       );
-      if (saved == null) return false;
+      if (saved == null || !ref.mounted || generation != _generation)
+        return false;
       _syncSharedProfile(saved);
       state = state.copyWith(profile: saved, isSaving: false);
       return true;
     } on ApiException catch (error) {
+      if (!ref.mounted || generation != _generation) return false;
       state = state.copyWith(
         isSaving: false,
         saveError: error.message?.trim().isNotEmpty == true
@@ -125,6 +131,7 @@ class CustomerProfileController extends Notifier<CustomerProfileState> {
       );
       return false;
     } on Object {
+      if (!ref.mounted || generation != _generation) return false;
       state = state.copyWith(
         isSaving: false,
         saveError: 'Unable to update profile. Please try again.',
@@ -147,8 +154,9 @@ class CustomerProfileController extends Notifier<CustomerProfileState> {
     state = CustomerProfileState(requiresLogin: requiresLogin);
   }
 
-  /// Called only after the API returns a completed deletion receipt.
+  /// Called only after the API confirms the deletion transaction committed.
   Future<void> clearDeletedAccount() async {
+    _generation++;
     await logout(requiresLogin: false);
     await ref.read(secureStorageServiceProvider).clear();
     final preferences = ref.read(sharedPreferencesServiceProvider);
@@ -161,13 +169,16 @@ class CustomerProfileController extends Notifier<CustomerProfileState> {
   }
 
   Future<T?> _withRefresh<T>(Future<T> Function() operation) async {
+    final generation = _generation;
     try {
       return await operation();
     } on ApiException catch (error) {
+      if (!ref.mounted || generation != _generation) return null;
       if (error.failure != ApiFailure.unauthorized) rethrow;
       final refreshed = await ref
           .read(otpAuthControllerProvider.notifier)
           .refreshAfterUnauthorized();
+      if (!ref.mounted || generation != _generation) return null;
       if (refreshed) return operation();
       state = state.copyWith(
         requiresLogin: true,

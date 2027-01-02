@@ -14,69 +14,44 @@ class AccountDeletionDialog extends ConsumerStatefulWidget {
 }
 
 class _AccountDeletionDialogState extends ConsumerState<AccountDeletionDialog> {
-  AccountDeletionStatus? _status;
-  bool _busy = true;
+  bool _busy = false;
+  bool _deleted = false;
   String? _error;
-  bool _completed = false;
 
-  @override
-  void initState() {
-    super.initState();
-    Future.microtask(() => _request(false));
-  }
-
-  Future<void> _request(bool delete) async {
-    if (!mounted) return;
+  Future<void> _delete() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final repository = ref.read(accountDeletionRepositoryProvider);
-      final result = _completed
-          ? const AccountDeletionStatus(status: 'completed')
-          : await (delete ? repository.delete() : repository.status());
-      if (!mounted) return;
-      if (result.completed) {
-        _completed = true;
-        await widget.onCompleted();
-        if (!mounted) return;
-        Navigator.pop(context, true);
-        return;
+      if (!_deleted) {
+        await ref.read(accountDeletionRepositoryProvider).delete();
+        _deleted = true;
       }
-      setState(() {
-        _status = result;
-        _busy = false;
-      });
+      // Once deletion succeeds, retry only device cleanup, without another API call.
+      await widget.onCompleted();
+      if (mounted) Navigator.pop(context, true);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = _completed
+        _error = _deleted
             ? 'Your account has been deleted. Local cleanup could not finish. Please retry to clear this device.'
             : error is ApiException && error.failure == ApiFailure.unauthorized
             ? 'Your session has expired. Please sign in again to delete your account.'
-            : 'Unable to confirm deletion. Please check your connection and try again. Your account may already be processing; retry to check its status.';
+            : 'Unable to delete your account. Please check your connection and try again.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final status = _status;
     String copy(String text) => context.customerCopy(text);
     return PopScope(
-      canPop: !_busy,
+      canPop: !_busy && !_deleted,
       child: AlertDialog(
-        title: Text(
-          copy(
-            _completed
-                ? 'Account deleted successfully'
-                : status?.status == 'pending'
-                ? 'Account deletion pending'
-                : 'Delete your account?',
-          ),
-        ),
+        title: Text(copy('Delete your account?')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -84,29 +59,18 @@ class _AccountDeletionDialogState extends ConsumerState<AccountDeletionDialog> {
             children: [
               Text(
                 copy(
-                  'Permanently deleting your account will remove your profile and associated personal information, subject to any legally required data retention. This action cannot be undone.',
+                  'Your account and associated personal information will be permanently deleted, except for records we are legally required to retain. This action cannot be undone.',
                 ),
               ),
               const SizedBox(height: 16),
-              if (_busy) const Center(child: CircularProgressIndicator()),
-              if (status != null) ...[
-                Text(
-                  '${copy('Active subscriptions')}: ${status.activeSubscriptions}',
+              Text(
+                copy(
+                  'If you have active subscriptions or orders, deletion will not automatically cancel them or issue refunds. Existing order records, meal selections and schedules will remain, but your personal and delivery details will be removed and you will lose access to manage these orders.',
                 ),
-                Text('${copy('Pending orders')}: ${status.pendingOrders}'),
-                Text(
-                  '${copy('Outstanding payments')}: ${status.outstandingPayments}',
-                ),
-                if (status.scheduledThrough != null)
-                  Text(
-                    '${copy('Currently scheduled through')}: ${status.scheduledThrough}',
-                  ),
-                const SizedBox(height: 12),
-                Text(
-                  copy(
-                    'Subscriptions and orders continue under their existing terms. Deletion does not cancel them or issue refunds. If obligations remain, your request is saved and checked hourly. Deletion is expected within 24 hours after all orders, subscriptions and payment obligations are resolved. Schedule changes may extend this timeframe. You can check the status here.',
-                  ),
-                ),
+              ),
+              if (_busy) ...[
+                const SizedBox(height: 16),
+                const Center(child: CircularProgressIndicator()),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -120,27 +84,19 @@ class _AccountDeletionDialogState extends ConsumerState<AccountDeletionDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: _busy || _completed
+            onPressed: _busy || _deleted
                 ? null
                 : () => Navigator.pop(context, false),
-            child: Text(
-              copy(status?.status == 'pending' ? 'Close' : 'Keep My Account'),
-            ),
+            child: Text(copy('Keep My Account')),
           ),
-          if (_error != null || status?.status == 'pending')
-            TextButton(
-              onPressed: _busy ? null : () => _request(false),
-              child: Text(copy('Check status')),
-            )
-          else
-            FilledButton(
-              key: const ValueKey('confirmDeleteAccount'),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFB34A48),
-              ),
-              onPressed: _busy || status == null ? null : () => _request(true),
-              child: Text(copy('Delete My Account')),
+          FilledButton(
+            key: const ValueKey('confirmDeleteAccount'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFB34A48),
             ),
+            onPressed: _busy ? null : _delete,
+            child: Text(copy(_deleted ? 'Retry' : 'Delete My Account')),
+          ),
         ],
       ),
     );
