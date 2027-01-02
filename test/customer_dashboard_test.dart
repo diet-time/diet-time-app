@@ -249,14 +249,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
         final card = find.byKey(const ValueKey('activePlan-paused-plan'));
-        expect(
-          tester.widget<Material>(card).color,
-          pauseStatus == 'PAUSED'
-              ? const Color(0xFFE8EEF4)
-              : pauseStatus == 'PAUSE_PENDING'
-              ? const Color(0xFFFFF0E8)
-              : const Color(0xFFE8EEF4),
-        );
+        expect(tester.widget<Material>(card).color, const Color(0xFFC18A32));
         expect(
           find.descendant(
             of: card,

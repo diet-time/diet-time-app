@@ -6,19 +6,24 @@ class DashboardMatteSurface extends StatelessWidget {
     super.key,
     required this.color,
     required this.child,
+    this.solid = false,
   });
 
   final Color color;
   final Widget child;
+  final bool solid;
 
   @override
   Widget build(BuildContext context) => Ink(
     decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [color, Color.alphaBlend(const Color(0x08000000), color)],
-      ),
+      color: solid ? color : null,
+      gradient: solid
+          ? null
+          : LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [color, Color.alphaBlend(const Color(0x08000000), color)],
+            ),
     ),
     child: Stack(
       children: [
@@ -35,7 +40,7 @@ class DashboardMatteSurface extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: .025),
+          color: Colors.black.withValues(alpha: solid ? .06 : .025),
           borderRadius: BorderRadius.all(Radius.elliptical(width, height)),
         ),
       ),

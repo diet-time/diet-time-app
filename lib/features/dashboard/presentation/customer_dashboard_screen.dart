@@ -946,6 +946,7 @@ class _ReferencePlanCard extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: DashboardMatteSurface(
         color: colors.background,
+        solid: true,
         child: InkWell(
           onTap: openDetails,
           child: SizedBox(
@@ -983,10 +984,7 @@ class _ReferencePlanCard extends ConsumerWidget {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: Color.alphaBlend(
-                              Colors.black.withValues(alpha: .065),
-                              colors.background,
-                            ),
+                            color: colors.badge,
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Row(
@@ -1033,19 +1031,27 @@ class _ReferencePlanCard extends ConsumerWidget {
                       TextButton(
                         key: ValueKey('viewOrder-${summary.id}'),
                         onPressed: openDetails,
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.foreground,
-                          minimumSize: const Size(0, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          shape: const StadiumBorder(),
-                          side: BorderSide(
-                            color: colors.foreground.withValues(alpha: .35),
-                          ),
-                          textStyle: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+                        style:
+                            TextButton.styleFrom(
+                              backgroundColor: const Color(0xFFFFFDF5),
+                              foregroundColor: colors.badge,
+                              elevation: 0,
+                              shadowColor: Colors.transparent,
+                              surfaceTintColor: Colors.transparent,
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              shape: const StadiumBorder(),
+                              side: BorderSide(color: const Color(0xFFFFFDF5)),
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ).copyWith(
+                              backgroundBuilder: (_, _, child) =>
+                                  child ?? const SizedBox.shrink(),
+                            ),
                         child: Text(copy.deliveriesViewDetails),
                       ),
                     ],
@@ -1973,6 +1979,7 @@ class _DetailedOrderCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(orderDetailsProvider(order.id)).value;
     final delivery = detail?.delivery;
+    final colors = dashboardPlanStatusColors(order.status);
     final mealSummary = (detail?.entitlement ?? order.entitlement)?.label(
       Localizations.localeOf(context).languageCode,
     );
@@ -1983,12 +1990,12 @@ class _DetailedOrderCard extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: colors.background,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.darkGreen.withValues(alpha: .06)),
+          border: Border.all(color: colors.background),
           boxShadow: [
             BoxShadow(
-              color: AppColors.darkGreen.withValues(alpha: .045),
+              color: colors.background.withValues(alpha: .045),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -2004,12 +2011,12 @@ class _DetailedOrderCard extends ConsumerWidget {
                   width: 45,
                   height: 45,
                   decoration: BoxDecoration(
-                    color: AppColors.teaGreen.withValues(alpha: .24),
+                    color: colors.badge,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.assignment_turned_in_outlined,
-                    color: AppColors.emeraldGreen,
+                    color: colors.foreground,
                     size: 22,
                   ),
                 ),
@@ -2021,8 +2028,8 @@ class _DetailedOrderCard extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         order.planName,
-                        style: const TextStyle(
-                          color: AppColors.darkGreen,
+                        style: TextStyle(
+                          color: colors.foreground,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -2031,16 +2038,24 @@ class _DetailedOrderCard extends ConsumerWidget {
                       Text(
                         _period(order.startDate, order.endDate),
                         style: TextStyle(
-                          color: AppColors.darkGreen.withValues(alpha: .58),
+                          color: colors.foreground,
                           fontSize: 10,
                         ),
                       ),
                     ],
                   ),
                 ),
-                _StatusPill(order.status),
+                _StatusPill(
+                  order.status,
+                  background: colors.badge,
+                  foreground: colors.foreground,
+                ),
                 const SizedBox(width: 3),
-                const Icon(Icons.more_horiz_rounded, size: 18),
+                Icon(
+                  Icons.more_horiz_rounded,
+                  size: 18,
+                  color: colors.foreground,
+                ),
               ],
             ),
             if (delivery != null || mealSummary != null) ...[
@@ -2051,6 +2066,7 @@ class _DetailedOrderCard extends ConsumerWidget {
                 children: [
                   if (delivery != null)
                     _OrderFact(
+                      foreground: colors.foreground,
                       icon: Icons.calendar_today_outlined,
                       text: lookupAppLocalizations(
                         Localizations.localeOf(context),
@@ -2058,6 +2074,7 @@ class _DetailedOrderCard extends ConsumerWidget {
                     ),
                   if (mealSummary != null)
                     _OrderFact(
+                      foreground: colors.foreground,
                       icon: Icons.restaurant_outlined,
                       text: mealSummary,
                     ),
@@ -2067,8 +2084,8 @@ class _DetailedOrderCard extends ConsumerWidget {
             const SizedBox(height: 12),
             Text(
               '${formatMealPlanPriceAmount(order.totalAmount, Localizations.localeOf(context).toLanguageTag())} ${order.currencyCode}',
-              style: const TextStyle(
-                color: AppColors.darkGreen,
+              style: TextStyle(
+                color: colors.foreground,
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
               ),
@@ -2077,7 +2094,7 @@ class _DetailedOrderCard extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 11),
               child: Divider(
                 height: 1,
-                color: AppColors.darkGreen.withValues(alpha: .07),
+                color: colors.foreground.withValues(alpha: .2),
               ),
             ),
             const SizedBox(height: 9),
@@ -2088,16 +2105,14 @@ class _DetailedOrderCard extends ConsumerWidget {
                     order.placedAt == null
                         ? context.customerCopy('Order placed')
                         : 'Ordered on ${DateFormat('dd MMM yyyy').format(order.placedAt!)}',
-                    style: TextStyle(
-                      color: AppColors.darkGreen.withValues(alpha: .54),
-                      fontSize: 9,
-                    ),
+                    style: TextStyle(color: colors.foreground, fontSize: 9),
                   ),
                 ),
                 Text(
                   context.customerCopy('View Details  →'),
                   style: TextStyle(
-                    color: AppColors.emeraldGreen,
+                    backgroundColor: const Color(0xFFFFFDF5),
+                    color: colors.badge,
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
                   ),
@@ -2112,21 +2127,26 @@ class _DetailedOrderCard extends ConsumerWidget {
 }
 
 class _OrderFact extends StatelessWidget {
-  const _OrderFact({required this.icon, required this.text});
+  const _OrderFact({required this.icon, required this.text, this.foreground});
 
   final IconData icon;
   final String text;
+  final Color? foreground;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, color: AppColors.darkGreen.withValues(alpha: .55), size: 13),
+      Icon(
+        icon,
+        color: foreground ?? AppColors.darkGreen.withValues(alpha: .55),
+        size: 13,
+      ),
       const SizedBox(width: 5),
       Text(
         text,
         style: TextStyle(
-          color: AppColors.darkGreen.withValues(alpha: .72),
+          color: foreground ?? AppColors.darkGreen.withValues(alpha: .72),
           fontSize: 9,
           fontWeight: FontWeight.w700,
         ),
@@ -2306,15 +2326,17 @@ class _InfoLine extends StatelessWidget {
 }
 
 class _StatusPill extends StatelessWidget {
-  const _StatusPill(this.status);
+  const _StatusPill(this.status, {this.background, this.foreground});
 
   final String status;
+  final Color? background;
+  final Color? foreground;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(
-      color: _statusColor(status).withValues(alpha: .12),
+      color: background ?? _statusColor(status).withValues(alpha: .12),
       borderRadius: BorderRadius.circular(999),
     ),
     child: Text(
@@ -2326,7 +2348,7 @@ class _StatusPill extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: _statusColor(status),
+        color: foreground ?? _statusColor(status),
         fontSize: 10,
         fontWeight: FontWeight.w900,
       ),

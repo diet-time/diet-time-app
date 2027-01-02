@@ -1,28 +1,32 @@
 import 'package:flutter/material.dart';
 
 /// Dashboard presentation only; order and pause state are owned by the API.
-({Color background, Color foreground}) dashboardPlanStatusColors(
+({Color background, Color foreground, Color badge}) dashboardPlanStatusColors(
   String status,
 ) => switch (status) {
-  'UPCOMING' => (
-    background: const Color(0xFFDDF1ED),
-    foreground: const Color(0xFF236C63),
-  ),
   'PENDING' || 'PENDING_APPROVAL' => (
-    background: const Color(0xFFF0EBFA),
-    foreground: const Color(0xFF66518C),
+    background: const Color(0xFF7658B2),
+    foreground: Colors.white,
+    badge: const Color(0xFF4F387F),
   ),
-  'PAUSE_REQUESTED' => (
-    background: const Color(0xFFFFF0E8),
-    foreground: const Color(0xFFA45F40),
+  'PAUSED' || 'ON_HOLD' || 'PAUSE_REQUESTED' || 'PAUSE_SCHEDULED' => (
+    background: const Color(0xFFC18A32),
+    foreground: Colors.white,
+    badge: const Color(0xFF7D5A21),
   ),
-  'PAUSED' || 'PAUSE_SCHEDULED' => (
-    background: const Color(0xFFE8EEF4),
-    foreground: const Color(0xFF45627D),
+  'COMPLETED' => (
+    background: const Color(0xFF477D98),
+    foreground: Colors.white,
+    badge: const Color(0xFF2E5163),
   ),
-  'CANCELLED' => (
-    background: const Color(0xFFF0F0EE),
-    foreground: const Color(0xFF727775),
+  'CANCELLED' || 'REJECTED' => (
+    background: const Color(0xFFB75050),
+    foreground: Colors.white,
+    badge: const Color(0xFF773434),
   ),
-  _ => (background: const Color(0xFF285747), foreground: Colors.white),
+  _ => (
+    background: const Color(0xFF267B58),
+    foreground: Colors.white,
+    badge: const Color(0xFF195039),
+  ),
 };

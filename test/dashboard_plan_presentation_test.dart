@@ -199,13 +199,16 @@ void main() {
     }
   }
   const palette = [
-    ('ACTIVE', 0xFF285747, 0xFFFFFFFF),
-    ('UPCOMING', 0xFFDDF1ED, 0xFF236C63),
-    ('PENDING_APPROVAL', 0xFFF0EBFA, 0xFF66518C),
-    ('PAUSE_REQUESTED', 0xFFFFF0E8, 0xFFA45F40),
-    ('PAUSE_SCHEDULED', 0xFFE8EEF4, 0xFF45627D),
-    ('PAUSED', 0xFFE8EEF4, 0xFF45627D),
-    ('CANCELLED', 0xFFF0F0EE, 0xFF727775),
+    ('ACTIVE', 0xFF267B58, 0xFFFFFFFF),
+    ('UPCOMING', 0xFF267B58, 0xFFFFFFFF),
+    ('PENDING_APPROVAL', 0xFF7658B2, 0xFFFFFFFF),
+    ('PAUSE_REQUESTED', 0xFFC18A32, 0xFFFFFFFF),
+    ('PAUSE_SCHEDULED', 0xFFC18A32, 0xFFFFFFFF),
+    ('PAUSED', 0xFFC18A32, 0xFFFFFFFF),
+    ('CANCELLED', 0xFFB75050, 0xFFFFFFFF),
+    ('REJECTED', 0xFFB75050, 0xFFFFFFFF),
+    ('COMPLETED', 0xFF477D98, 0xFFFFFFFF),
+    ('ON_HOLD', 0xFFC18A32, 0xFFFFFFFF),
   ];
   for (final (status, background, foreground) in palette) {
     test('specified dashboard palette for $status', () {
@@ -213,7 +216,14 @@ void main() {
       expect(colors.background, Color(background));
       expect(colors.foreground, Color(foreground));
     });
-    if (status == 'CANCELLED') continue;
+    if (const {
+      'CANCELLED',
+      'REJECTED',
+      'COMPLETED',
+      'ON_HOLD',
+    }.contains(status)) {
+      continue;
+    }
     testWidgets('$status card and badge share the specified palette', (
       tester,
     ) async {
@@ -251,13 +261,34 @@ void main() {
         same(child),
       );
       expect(tester.widget<Material>(card).color, Color(background));
+      final surface =
+          tester
+                  .widget<Ink>(
+                    find.descendant(of: card, matching: find.byType(Ink)).first,
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(surface.color, Color(background));
+      expect(surface.gradient, isNull);
+      final details = tester.widget<TextButton>(
+        find.byKey(const ValueKey('viewOrder-plan')),
+      );
+      expect(
+        details.style!.backgroundColor!.resolve({}),
+        const Color(0xFFFFFDF5),
+      );
+      expect(
+        details.style!.foregroundColor!.resolve({}),
+        dashboardPlanStatusColors(status).badge,
+      );
+      expect(
+        details.style!.backgroundBuilder!(tester.element(card), {}, child),
+        same(child),
+      );
       final badge = find.byKey(const ValueKey('planStatus-plan'));
       expect(
         (tester.widget<Container>(badge).decoration! as BoxDecoration).color,
-        Color.alphaBlend(
-          Colors.black.withValues(alpha: .065),
-          Color(background),
-        ),
+        dashboardPlanStatusColors(status).badge,
       );
       final texts = tester.widgetList<Text>(
         find.descendant(of: badge, matching: find.byType(Text)),
